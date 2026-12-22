@@ -251,4 +251,49 @@ void main() {
       expect(cutOutcomeFor(room, me), CutOutcome.alreadyOut);
     });
   });
+
+  group('Given the Second Chance question', () {
+    RoomState at(RoomStatus status) => roomState(
+      status: status,
+      round: 2,
+      question: question(
+        revealed: status == RoomStatus.reveal,
+      ).copyWith(isSecondChance: true),
+      players: [
+        player(1, 'Ada', status: PlayerStatus.finalist),
+        player(
+          2,
+          'Bo',
+          status: PlayerStatus.eliminated,
+          eliminatedInRound: 1,
+          hasAnswered: true,
+        ),
+        player(3, 'Cy', status: PlayerStatus.eliminated, eliminatedInRound: 2),
+        player(
+          4,
+          'Late',
+          status: PlayerStatus.eliminated,
+          eliminatedInRound: 0,
+        ),
+        player(
+          5,
+          'Gone',
+          status: PlayerStatus.eliminated,
+          eliminatedInRound: 1,
+        ).copyWith(left: true),
+      ],
+    );
+
+    test('when it is open then only knocked-out players still here are '
+        'waited for', () {
+      final room = at(RoomStatus.question);
+      expect(expectedAnswers(room), 2);
+      expect(answeredCount(room), 1);
+      expect(hostStepFor(room), HostStep.reveal);
+    });
+
+    test('when it is revealed then the final is next', () {
+      expect(hostStepFor(at(RoomStatus.reveal)), HostStep.startFinal);
+    });
+  });
 }

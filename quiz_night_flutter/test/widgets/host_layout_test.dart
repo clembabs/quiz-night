@@ -18,6 +18,7 @@ import 'package:quiz_night_flutter/features/room/host/host_lobby.dart';
 import 'package:quiz_night_flutter/features/room/host/host_podium.dart';
 import 'package:quiz_night_flutter/features/room/host/host_question.dart';
 import 'package:quiz_night_flutter/features/room/host/host_reveal.dart';
+import 'package:quiz_night_flutter/features/room/host/host_second_chance.dart';
 import 'package:quiz_night_flutter/features/room/host/host_standings.dart';
 import 'package:quiz_night_flutter/features/room/room_cubit.dart';
 import 'package:quiz_night_flutter/widgets/qn/host_stage.dart';
@@ -123,6 +124,34 @@ void main() {
         ),
       ),
       createSequence: (total) => RevealSequenceCubit(total: total)..skip(),
+    ),
+    'second-chance-offer': () => HostCut(
+      room: roomState(
+        status: RoomStatus.elimination,
+        round: 1,
+        players: [
+          ...crowd(4, status: f),
+          player(8, 'Player number 8', status: out, eliminatedInRound: 1),
+        ],
+        lastElimination: cut(out: [8], survivors: 4, finalists: true),
+      ).copyWith(secondChanceAvailable: true),
+      createSequence: (total) => RevealSequenceCubit(total: total)..skip(),
+    ),
+    'second-chance-won': () => HostSecondChance(
+      room: roomState(
+        status: RoomStatus.reveal,
+        round: 1,
+        players: crowd(4, status: f),
+        question: question(revealed: true).copyWith(isSecondChance: true),
+      ).copyWith(secondChanceWinnerId: 4),
+    ),
+    'second-chance-nobody': () => HostSecondChance(
+      room: roomState(
+        status: RoomStatus.reveal,
+        round: 1,
+        players: crowd(3, status: f),
+        question: question(revealed: true).copyWith(isSecondChance: true),
+      ),
     ),
     'final': () => HostFinal(
       room: roomState(
