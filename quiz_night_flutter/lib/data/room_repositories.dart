@@ -26,6 +26,9 @@ abstract interface class GameRepository {
 
   // Host actions; [host] must be the host's seat.
   Future<void> startGame(Seat host);
+
+  /// From the podium back to the lobby, with the same players and code.
+  Future<void> playAgain(Seat host);
   Future<void> nextQuestion(Seat host);
   Future<void> reveal(Seat host);
 
@@ -125,6 +128,10 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
   @override
   Future<void> startGame(Seat host) =>
       _guard(() => _client.room.startGame(host.code, host.token));
+
+  @override
+  Future<void> playAgain(Seat host) =>
+      _guard(() => _client.room.playAgain(host.code, host.token));
 
   @override
   Future<void> nextQuestion(Seat host) =>

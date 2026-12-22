@@ -82,7 +82,7 @@ class HostPodium extends StatelessWidget {
       ),
       second: _FadeInLate(
         child: Container(
-          padding: EdgeInsets.all(portrait ? 36 : 48),
+          padding: EdgeInsets.all(portrait ? 36 : 40),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(28),
@@ -95,7 +95,7 @@ class HostPodium extends StatelessWidget {
                 'WHO BACKED THE WINNER',
                 style: AppProjectorText.label.copyWith(letterSpacing: 2.8),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 20),
               Text(
                 noFinal
                     ? 'No final this time'
@@ -121,7 +121,7 @@ class HostPodium extends StatelessWidget {
                           'backed ${winner.nickname}',
                 style: AppProjectorText.bodySoft,
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 20),
               Flexible(
                 fit: portrait ? FlexFit.loose : FlexFit.tight,
                 child: AppScroll(
@@ -143,13 +143,6 @@ class HostPodium extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
               ],
-              Align(
-                alignment: Alignment.centerRight,
-                child: HostTextButton(
-                  label: 'End and leave',
-                  onPressed: context.read<RoomCubit>().leave,
-                ),
-              ),
             ],
           ),
         ),
@@ -157,17 +150,47 @@ class HostPodium extends StatelessWidget {
     );
     // Ended early: say why, so nobody wonders where the final went.
     final notice = endNoticeFor(room);
-    if (notice == null) return split;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          notice,
-          key: const Key('podium.notice'),
-          style: AppProjectorText.bodySoft.copyWith(color: AppColors.goldLight),
-        ),
-        const SizedBox(height: 24),
+        if (notice != null) ...[
+          Text(
+            notice,
+            key: const Key('podium.notice'),
+            style: AppProjectorText.bodySoft.copyWith(
+              color: AppColors.goldLight,
+            ),
+          ),
+          const SizedBox(height: 24),
+        ],
         Expanded(child: split),
+        const SizedBox(height: 24),
+        const _PodiumActions(),
+      ],
+    );
+  }
+}
+
+/// Another game with everyone still here, or the end of the night.
+class _PodiumActions extends StatelessWidget {
+  const _PodiumActions();
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<RoomCubit>();
+    return Wrap(
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 24,
+      runSpacing: 16,
+      children: [
+        HostTextButton(label: 'End and leave', onPressed: cubit.leave),
+        HostButton(
+          label: 'Play again',
+          buttonKey: const Key('podium.playAgain'),
+          height: 88,
+          onPressed: cubit.playAgain,
+        ),
       ],
     );
   }

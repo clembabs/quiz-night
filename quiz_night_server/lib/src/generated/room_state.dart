@@ -25,6 +25,7 @@ abstract class RoomState
   RoomState._({
     required this.code,
     required this.status,
+    int? gameNumber,
     required this.round,
     required this.questionsPerRound,
     required this.finalistTarget,
@@ -47,13 +48,15 @@ abstract class RoomState
     bool? showQuestionOnPhones,
     bool? remote,
     this.projectedSurvivors,
-  }) : locked = locked ?? false,
+  }) : gameNumber = gameNumber ?? 1,
+       locked = locked ?? false,
        showQuestionOnPhones = showQuestionOnPhones ?? true,
        remote = remote ?? false;
 
   factory RoomState({
     required String code,
     required _ilj1at52.RoomStatus status,
+    int? gameNumber,
     required int round,
     required int questionsPerRound,
     required int finalistTarget,
@@ -84,6 +87,7 @@ abstract class RoomState
       status: _ilj1at52.RoomStatus.fromJson(
         (jsonSerialization['status'] as String),
       ),
+      gameNumber: jsonSerialization['gameNumber'] as int?,
       round: jsonSerialization['round'] as int,
       questionsPerRound: jsonSerialization['questionsPerRound'] as int,
       finalistTarget: jsonSerialization['finalistTarget'] as int,
@@ -157,6 +161,9 @@ abstract class RoomState
 
   _ilj1at52.RoomStatus status;
 
+  /// Goes up with Play again; clients drop what they kept from the last game.
+  int gameNumber;
+
   int round;
 
   int questionsPerRound;
@@ -216,6 +223,7 @@ abstract class RoomState
   RoomState copyWith({
     String? code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? round,
     int? questionsPerRound,
     int? finalistTarget,
@@ -245,6 +253,7 @@ abstract class RoomState
       '__className__': 'RoomState',
       'code': code,
       'status': status.toJson(),
+      'gameNumber': gameNumber,
       'round': round,
       'questionsPerRound': questionsPerRound,
       'finalistTarget': finalistTarget,
@@ -277,6 +286,7 @@ abstract class RoomState
       '__className__': 'RoomState',
       'code': code,
       'status': status.toJson(),
+      'gameNumber': gameNumber,
       'round': round,
       'questionsPerRound': questionsPerRound,
       'finalistTarget': finalistTarget,
@@ -316,6 +326,7 @@ class _RoomStateImpl extends RoomState {
   _RoomStateImpl({
     required String code,
     required _ilj1at52.RoomStatus status,
+    int? gameNumber,
     required int round,
     required int questionsPerRound,
     required int finalistTarget,
@@ -341,6 +352,7 @@ class _RoomStateImpl extends RoomState {
   }) : super._(
          code: code,
          status: status,
+         gameNumber: gameNumber,
          round: round,
          questionsPerRound: questionsPerRound,
          finalistTarget: finalistTarget,
@@ -372,6 +384,7 @@ class _RoomStateImpl extends RoomState {
   RoomState copyWith({
     String? code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? round,
     int? questionsPerRound,
     int? finalistTarget,
@@ -398,6 +411,7 @@ class _RoomStateImpl extends RoomState {
     return RoomState(
       code: code ?? this.code,
       status: status ?? this.status,
+      gameNumber: gameNumber ?? this.gameNumber,
       round: round ?? this.round,
       questionsPerRound: questionsPerRound ?? this.questionsPerRound,
       finalistTarget: finalistTarget ?? this.finalistTarget,

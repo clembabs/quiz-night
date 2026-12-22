@@ -3,6 +3,8 @@ class: RoomState
 fields:
   code: String
   status: RoomStatus
+  ### Goes up with Play again; clients drop what they kept from the last game.
+  gameNumber: int, default=1
   round: int
   questionsPerRound: int
   finalistTarget: int

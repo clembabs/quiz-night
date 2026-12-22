@@ -39,6 +39,7 @@ Lobby → Round 1 (N questions) → Cut → Round 2 → Cut → … → Buzzer f
 8. Repeat rounds until the survivors are at most `finalistTarget`. They become **finalists**.
 9. **Buzzer final:** fixed number of questions. First finalist to buzz answers (tap on phone). Right = points; wrong = locked out of that question and others may buzz.
 10. **Podium:** top three, and "who backed the winner".
+11. **Play again (optional):** the host sends the room back to the lobby with the same players and code; scores reset, players who left are dropped.
 
 ---
 

@@ -529,6 +529,13 @@ class Protocol extends _is.DatabaseSerializationManager {
           dartType: 'int',
         ),
         _isp.ColumnDefinition(
+          name: 'gameNumber',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+          columnDefault: '1',
+        ),
+        _isp.ColumnDefinition(
           name: 'round',
           columnType: _isp.ColumnType.bigint,
           isNullable: false,
@@ -680,6 +687,13 @@ class Protocol extends _is.DatabaseSerializationManager {
           isNullable: false,
           dartType: 'protocol:RoomStatus',
           columnDefault: '\'lobby\'',
+        ),
+        _isp.ColumnDefinition(
+          name: 'gameNumber',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+          columnDefault: '1',
         ),
         _isp.ColumnDefinition(
           name: 'currentRound',

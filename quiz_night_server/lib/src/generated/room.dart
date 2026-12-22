@@ -24,6 +24,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required this.code,
     this.hostToken,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     this.currentQuestionId,
@@ -54,6 +55,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     this.endReason,
     this.packId,
   }) : status = status ?? _ilj1at52.RoomStatus.lobby,
+       gameNumber = gameNumber ?? 1,
        currentRound = currentRound ?? 0,
        currentQuestionIndex = currentQuestionIndex ?? 0,
        showQuestionOnPhones = showQuestionOnPhones ?? true,
@@ -71,6 +73,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required String code,
     String? hostToken,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     int? currentQuestionId,
@@ -112,6 +115,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
           : _ilj1at52.RoomStatus.fromJson(
               (jsonSerialization['status'] as String),
             ),
+      gameNumber: jsonSerialization['gameNumber'] as int?,
       currentRound: jsonSerialization['currentRound'] as int?,
       currentQuestionIndex: jsonSerialization['currentQuestionIndex'] as int?,
       currentQuestionId: jsonSerialization['currentQuestionId'] as int?,
@@ -202,6 +206,9 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
 
   _ilj1at52.RoomStatus status;
 
+  /// Which game this is; Play again starts the next one in the same room.
+  int gameNumber;
+
   int currentRound;
 
   /// Question index within the round (1-based; 0 = none yet).
@@ -281,6 +288,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     String? code,
     String? hostToken,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     int? currentQuestionId,
@@ -319,6 +327,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'code': code,
       if (hostToken != null) 'hostToken': hostToken,
       'status': status.toJson(),
+      'gameNumber': gameNumber,
       'currentRound': currentRound,
       'currentQuestionIndex': currentQuestionIndex,
       if (currentQuestionId != null) 'currentQuestionId': currentQuestionId,
@@ -360,6 +369,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       if (id != null) 'id': id,
       'code': code,
       'status': status.toJson(),
+      'gameNumber': gameNumber,
       'currentRound': currentRound,
       'currentQuestionIndex': currentQuestionIndex,
       if (currentQuestionId != null) 'currentQuestionId': currentQuestionId,
@@ -431,6 +441,7 @@ class _RoomImpl extends Room {
     required String code,
     String? hostToken,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     int? currentQuestionId,
@@ -465,6 +476,7 @@ class _RoomImpl extends Room {
          code: code,
          hostToken: hostToken,
          status: status,
+         gameNumber: gameNumber,
          currentRound: currentRound,
          currentQuestionIndex: currentQuestionIndex,
          currentQuestionId: currentQuestionId,
@@ -505,6 +517,7 @@ class _RoomImpl extends Room {
     String? code,
     Object? hostToken = _Undefined,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     Object? currentQuestionId = _Undefined,
@@ -540,6 +553,7 @@ class _RoomImpl extends Room {
       code: code ?? this.code,
       hostToken: hostToken is String? ? hostToken : this.hostToken,
       status: status ?? this.status,
+      gameNumber: gameNumber ?? this.gameNumber,
       currentRound: currentRound ?? this.currentRound,
       currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
       currentQuestionId: currentQuestionId is int?
@@ -606,6 +620,11 @@ class RoomUpdateTable extends _is.UpdateTable<RoomTable> {
     _ilj1at52.RoomStatus value,
   ) => _is.ColumnValue(
     table.status,
+    value,
+  );
+
+  _is.ColumnValue<int, int> gameNumber(int value) => _is.ColumnValue(
+    table.gameNumber,
     value,
   );
 
@@ -786,6 +805,11 @@ class RoomTable extends _is.Table<int?> {
       _is.EnumSerialization.byName,
       hasDefault: true,
     );
+    gameNumber = _is.ColumnInt(
+      'gameNumber',
+      this,
+      hasDefault: true,
+    );
     currentRound = _is.ColumnInt(
       'currentRound',
       this,
@@ -926,6 +950,9 @@ class RoomTable extends _is.Table<int?> {
 
   late final _is.ColumnEnum<_ilj1at52.RoomStatus> status;
 
+  /// Which game this is; Play again starts the next one in the same room.
+  late final _is.ColumnInt gameNumber;
+
   late final _is.ColumnInt currentRound;
 
   /// Question index within the round (1-based; 0 = none yet).
@@ -1000,6 +1027,7 @@ class RoomTable extends _is.Table<int?> {
     code,
     hostToken,
     status,
+    gameNumber,
     currentRound,
     currentQuestionIndex,
     currentQuestionId,

@@ -169,6 +169,16 @@ class PhonePlacement extends StatelessWidget {
               ),
             ),
           ),
+          // The host is still here, so another game may follow.
+          if (!hostGoneAtEnd(room)) ...[
+            Text(
+              'Stay here: if the host plays again, you are in.',
+              key: const Key('placement.stay'),
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodySoft.copyWith(fontSize: 14),
+            ),
+            const SizedBox(height: 12),
+          ],
           SizedBox(
             height: 56,
             child: FilledButton(

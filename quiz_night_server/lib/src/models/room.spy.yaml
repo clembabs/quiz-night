@@ -4,6 +4,8 @@ fields:
   code: String
   hostToken: String?, scope=serverOnly
   status: RoomStatus, default=lobby
+  ### Which game this is; Play again starts the next one in the same room.
+  gameNumber: int, default=1
   currentRound: int, default=0
   ### Question index within the round (1-based; 0 = none yet).
   currentQuestionIndex: int, default=0

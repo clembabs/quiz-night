@@ -192,12 +192,21 @@ class RoomCubit extends Cubit<RoomViewState> {
 
   void _onSnapshot(RoomState room) {
     _attempt = 0;
+    // The host played again: nothing kept from the last game still applies.
+    final previous = state.room;
+    final newGame = previous != null && previous.gameNumber != room.gameNumber;
+    if (newGame) {
+      _lastRevealId = null;
+      _ranksAtLastReveal = null;
+    }
     emit(
       state.copyWith(
         room: room,
         connection: ConnectionStatus.connected,
         clockOffset: room.serverTime.difference(_now()),
-        rankMoves: _movesAt(room),
+        rankMoves: _movesAt(room) ?? (newGame ? const {} : null),
+        myChoices: newGame ? const {} : null,
+        myBackedId: newGame ? () => null : null,
         // The standings board only lives inside a reveal.
         showingStandings: room.status == RoomStatus.reveal
             ? state.showingStandings
@@ -257,6 +266,7 @@ class RoomCubit extends Cubit<RoomViewState> {
   // ---- host actions
 
   Future<void> startGame() => _act(() => _game.startGame(state.seat));
+  Future<void> playAgain() => _act(() => _game.playAgain(state.seat));
   Future<void> nextQuestion() => _act(() => _game.nextQuestion(state.seat));
   Future<void> reveal() => _act(() => _game.reveal(state.seat));
   Future<void> endRound() => _act(() => _game.endRound(state.seat));

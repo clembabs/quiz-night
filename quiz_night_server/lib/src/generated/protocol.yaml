@@ -16,6 +16,7 @@ room:
   - rejoin:
   - leaveRoom:
   - endGame:
+  - playAgain:
   - startGame:
   - nextQuestion:
   - reveal:

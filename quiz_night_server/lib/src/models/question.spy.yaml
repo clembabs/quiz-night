@@ -3,6 +3,8 @@ table: question
 fields:
   roomId: int, relation(parent=room, onDelete=Cascade)
   orderIndex: int
+  ### The room's game this was asked in (see Room.gameNumber).
+  gameNumber: int, default=1
   round: int
   isFinal: bool, default=false
   isTiebreak: bool, default=false

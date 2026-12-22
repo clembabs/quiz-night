@@ -24,6 +24,7 @@ abstract class Room
     this.id,
     required this.code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     this.currentQuestionId,
@@ -54,6 +55,7 @@ abstract class Room
     this.endReason,
     this.packId,
   }) : status = status ?? _ilj1at52.RoomStatus.lobby,
+       gameNumber = gameNumber ?? 1,
        currentRound = currentRound ?? 0,
        currentQuestionIndex = currentQuestionIndex ?? 0,
        showQuestionOnPhones = showQuestionOnPhones ?? true,
@@ -70,6 +72,7 @@ abstract class Room
     int? id,
     required String code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     int? currentQuestionId,
@@ -110,6 +113,7 @@ abstract class Room
           : _ilj1at52.RoomStatus.fromJson(
               (jsonSerialization['status'] as String),
             ),
+      gameNumber: jsonSerialization['gameNumber'] as int?,
       currentRound: jsonSerialization['currentRound'] as int?,
       currentQuestionIndex: jsonSerialization['currentQuestionIndex'] as int?,
       currentQuestionId: jsonSerialization['currentQuestionId'] as int?,
@@ -196,6 +200,9 @@ abstract class Room
 
   _ilj1at52.RoomStatus status;
 
+  /// Which game this is; Play again starts the next one in the same room.
+  int gameNumber;
+
   int currentRound;
 
   /// Question index within the round (1-based; 0 = none yet).
@@ -271,6 +278,7 @@ abstract class Room
     int? id,
     String? code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     int? currentQuestionId,
@@ -308,6 +316,7 @@ abstract class Room
       if (id != null) 'id': id,
       'code': code,
       'status': status.toJson(),
+      'gameNumber': gameNumber,
       'currentRound': currentRound,
       'currentQuestionIndex': currentQuestionIndex,
       if (currentQuestionId != null) 'currentQuestionId': currentQuestionId,
@@ -349,6 +358,7 @@ abstract class Room
       if (id != null) 'id': id,
       'code': code,
       'status': status.toJson(),
+      'gameNumber': gameNumber,
       'currentRound': currentRound,
       'currentQuestionIndex': currentQuestionIndex,
       if (currentQuestionId != null) 'currentQuestionId': currentQuestionId,
@@ -397,6 +407,7 @@ class _RoomImpl extends Room {
     int? id,
     required String code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     int? currentQuestionId,
@@ -430,6 +441,7 @@ class _RoomImpl extends Room {
          id: id,
          code: code,
          status: status,
+         gameNumber: gameNumber,
          currentRound: currentRound,
          currentQuestionIndex: currentQuestionIndex,
          currentQuestionId: currentQuestionId,
@@ -469,6 +481,7 @@ class _RoomImpl extends Room {
     Object? id = _Undefined,
     String? code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     Object? currentQuestionId = _Undefined,
@@ -503,6 +516,7 @@ class _RoomImpl extends Room {
       id: id is int? ? id : this.id,
       code: code ?? this.code,
       status: status ?? this.status,
+      gameNumber: gameNumber ?? this.gameNumber,
       currentRound: currentRound ?? this.currentRound,
       currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
       currentQuestionId: currentQuestionId is int?

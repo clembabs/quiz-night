@@ -19,6 +19,7 @@ abstract class Question
     this.id,
     required this.roomId,
     required this.orderIndex,
+    int? gameNumber,
     required this.round,
     bool? isFinal,
     bool? isTiebreak,
@@ -26,13 +27,15 @@ abstract class Question
     required this.options,
     required this.correctIndex,
     required this.timeLimitSeconds,
-  }) : isFinal = isFinal ?? false,
+  }) : gameNumber = gameNumber ?? 1,
+       isFinal = isFinal ?? false,
        isTiebreak = isTiebreak ?? false;
 
   factory Question({
     int? id,
     required int roomId,
     required int orderIndex,
+    int? gameNumber,
     required int round,
     bool? isFinal,
     bool? isTiebreak,
@@ -47,6 +50,7 @@ abstract class Question
       id: jsonSerialization['id'] as int?,
       roomId: jsonSerialization['roomId'] as int,
       orderIndex: jsonSerialization['orderIndex'] as int,
+      gameNumber: jsonSerialization['gameNumber'] as int?,
       round: jsonSerialization['round'] as int,
       isFinal: jsonSerialization['isFinal'] == null
           ? null
@@ -74,6 +78,9 @@ abstract class Question
 
   int orderIndex;
 
+  /// The room's game this was asked in (see Room.gameNumber).
+  int gameNumber;
+
   int round;
 
   bool isFinal;
@@ -98,6 +105,7 @@ abstract class Question
     int? id,
     int? roomId,
     int? orderIndex,
+    int? gameNumber,
     int? round,
     bool? isFinal,
     bool? isTiebreak,
@@ -113,6 +121,7 @@ abstract class Question
       if (id != null) 'id': id,
       'roomId': roomId,
       'orderIndex': orderIndex,
+      'gameNumber': gameNumber,
       'round': round,
       'isFinal': isFinal,
       'isTiebreak': isTiebreak,
@@ -130,6 +139,7 @@ abstract class Question
       if (id != null) 'id': id,
       'roomId': roomId,
       'orderIndex': orderIndex,
+      'gameNumber': gameNumber,
       'round': round,
       'isFinal': isFinal,
       'isTiebreak': isTiebreak,
@@ -175,6 +185,7 @@ class _QuestionImpl extends Question {
     int? id,
     required int roomId,
     required int orderIndex,
+    int? gameNumber,
     required int round,
     bool? isFinal,
     bool? isTiebreak,
@@ -186,6 +197,7 @@ class _QuestionImpl extends Question {
          id: id,
          roomId: roomId,
          orderIndex: orderIndex,
+         gameNumber: gameNumber,
          round: round,
          isFinal: isFinal,
          isTiebreak: isTiebreak,
@@ -203,6 +215,7 @@ class _QuestionImpl extends Question {
     Object? id = _Undefined,
     int? roomId,
     int? orderIndex,
+    int? gameNumber,
     int? round,
     bool? isFinal,
     bool? isTiebreak,
@@ -215,6 +228,7 @@ class _QuestionImpl extends Question {
       id: id is int? ? id : this.id,
       roomId: roomId ?? this.roomId,
       orderIndex: orderIndex ?? this.orderIndex,
+      gameNumber: gameNumber ?? this.gameNumber,
       round: round ?? this.round,
       isFinal: isFinal ?? this.isFinal,
       isTiebreak: isTiebreak ?? this.isTiebreak,
@@ -236,6 +250,11 @@ class QuestionUpdateTable extends _is.UpdateTable<QuestionTable> {
 
   _is.ColumnValue<int, int> orderIndex(int value) => _is.ColumnValue(
     table.orderIndex,
+    value,
+  );
+
+  _is.ColumnValue<int, int> gameNumber(int value) => _is.ColumnValue(
+    table.gameNumber,
     value,
   );
 
@@ -287,6 +306,11 @@ class QuestionTable extends _is.Table<int?> {
       'orderIndex',
       this,
     );
+    gameNumber = _is.ColumnInt(
+      'gameNumber',
+      this,
+      hasDefault: true,
+    );
     round = _is.ColumnInt(
       'round',
       this,
@@ -325,6 +349,9 @@ class QuestionTable extends _is.Table<int?> {
 
   late final _is.ColumnInt orderIndex;
 
+  /// The room's game this was asked in (see Room.gameNumber).
+  late final _is.ColumnInt gameNumber;
+
   late final _is.ColumnInt round;
 
   late final _is.ColumnBool isFinal;
@@ -344,6 +371,7 @@ class QuestionTable extends _is.Table<int?> {
     id,
     roomId,
     orderIndex,
+    gameNumber,
     round,
     isFinal,
     isTiebreak,

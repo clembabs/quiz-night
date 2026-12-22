@@ -260,6 +260,19 @@ class EndpointRoom extends _isc.EndpointRef {
     },
   );
 
+  /// Same room, same players, new game: back to the lobby from the podium.
+  _ida.Future<void> playAgain(
+    String code,
+    String hostToken,
+  ) => caller.callServerEndpoint<void>(
+    'room',
+    'playAgain',
+    {
+      'code': code,
+      'hostToken': hostToken,
+    },
+  );
+
   _ida.Future<void> startGame(
     String code,
     String hostToken,

@@ -351,6 +351,85 @@ class RoomService {
     buzzerHolderId: null,
   );
 
+  /// Play again: a finished game's room goes back to its lobby with the same
+  /// code, settings and players, so nobody has to join again. Players who left
+  /// are dropped. Asked questions stay, so the next game gets fresh ones.
+  static Future<void> playAgain(
+    Session session,
+    String code,
+    String hostToken,
+  ) async {
+    final roomId = await session.db.transaction((tx) async {
+      final room = await _hostRoom(
+        session,
+        code,
+        hostToken,
+        tx: tx,
+        lock: true,
+      );
+      // A second tap: already back in the lobby.
+      if (room.status == RoomStatus.lobby && room.gameNumber > 1) return null;
+      if (room.status != RoomStatus.finished || room.startedAt == null) {
+        throw _error(QuizErrorCode.invalidState, 'The game is not over yet');
+      }
+      await Player.db.deleteWhere(
+        session,
+        where: (t) => t.roomId.equals(room.id!) & t.leftAt.notEquals(null),
+        transaction: tx,
+      );
+      final players = await Player.db.find(
+        session,
+        where: (t) => t.roomId.equals(room.id!),
+        transaction: tx,
+      );
+      if (players.isNotEmpty) {
+        await Player.db.update(
+          session,
+          [
+            for (final p in players)
+              p.copyWith(
+                score: 0,
+                shadowScore: 0,
+                finalScore: 0,
+                totalCorrectAnswerMs: 0,
+                status: PlayerStatus.active,
+                eliminatedInRound: null,
+                backedPlayerId: null,
+                exitLine: null,
+              ),
+          ],
+          transaction: tx,
+        );
+      }
+      await Room.db.updateRow(
+        session,
+        room.copyWith(
+          status: RoomStatus.lobby,
+          gameNumber: room.gameNumber + 1,
+          currentRound: 0,
+          currentQuestionIndex: 0,
+          currentQuestionId: null,
+          wildcardUsed: false,
+          // Locked by Start, not by hand: open again until the next Start.
+          locked: room.locked && !room.lockOnStart,
+          startingPlayerCount: null,
+          questionStartedAt: null,
+          questionEndsAt: null,
+          lastCutRound: 0,
+          finalQuestionsPlayed: 0,
+          buzzerHolderId: null,
+          lastElimination: null,
+          startedAt: null,
+          hostAwaySince: null,
+          endReason: null,
+        ),
+        transaction: tx,
+      );
+      return room.id;
+    });
+    if (roomId != null) await _broadcast(session, roomId);
+  }
+
   // ------------------------------------------------------------ host flow
 
   static Future<void> startGame(
@@ -1062,6 +1141,21 @@ class RoomService {
         : BankQuestion(next.text, next.options, next.correctIndex);
   }
 
+  /// Every question was asked (several games in one room): the few asked
+  /// longest ago, so a game doesn't repeat its own.
+  static List<BankQuestion> _longestUnused(
+    List<BankQuestion> bank,
+    List<Question> used,
+  ) {
+    final lastAsked = <String, int>{};
+    for (final q in used) {
+      lastAsked[q.text] = max(lastAsked[q.text] ?? 0, q.orderIndex);
+    }
+    final oldestFirst = bank.toList()
+      ..sort((a, b) => lastAsked[a.text]!.compareTo(lastAsked[b.text]!));
+    return oldestFirst.take(3).toList();
+  }
+
   /// Inserts the next question and puts the room into answering state.
   static Future<Room> _startQuestion(
     Session session,
@@ -1089,7 +1183,7 @@ class RoomService {
     } else {
       final bank = isFinal ? finalQuestions : roundQuestions;
       var fresh = bank.where((q) => !usedTexts.contains(q.text)).toList();
-      if (fresh.isEmpty) fresh = bank.toList();
+      if (fresh.isEmpty) fresh = _longestUnused(bank, used);
       pick = fresh[_random.nextInt(fresh.length)];
     }
 
@@ -1101,6 +1195,7 @@ class RoomService {
       Question(
         roomId: room.id!,
         orderIndex: used.length + 1,
+        gameNumber: room.gameNumber,
         round: isFinal ? 0 : room.currentRound,
         isFinal: isFinal,
         text: pick.text,
@@ -1227,6 +1322,7 @@ class RoomService {
       session,
       where: (t) =>
           t.roomId.equals(roomId) &
+          t.gameNumber.equals(room.gameNumber) &
           t.round.equals(room.currentRound) &
           t.isFinal.equals(false),
       orderBy: (t) => t.orderIndex,
@@ -1425,6 +1521,7 @@ class RoomService {
     return RoomState(
       code: room.code,
       status: room.status,
+      gameNumber: room.gameNumber,
       round: room.currentRound,
       questionsPerRound: room.questionsPerRound,
       finalistTarget: room.finalistTarget,

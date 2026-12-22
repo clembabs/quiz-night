@@ -48,6 +48,12 @@ class RoomEndpoint extends Endpoint {
     return RoomService.endGame(session, code, hostToken);
   }
 
+  /// Same room, same players, new game: back to the lobby from the podium.
+  Future<void> playAgain(Session session, String code, String hostToken) {
+    Guard.check(session, Limits.hostAction, key: hostToken);
+    return RoomService.playAgain(session, code, hostToken);
+  }
+
   Future<void> startGame(Session session, String code, String hostToken) {
     Guard.check(session, Limits.hostAction, key: hostToken);
     return RoomService.startGame(session, code, hostToken);

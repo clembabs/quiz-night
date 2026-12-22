@@ -61,6 +61,7 @@ flowchart LR
 - **AI host lines:** after each cut, Gemini writes each eliminated player a short, kind farewell line about the question they missed. Built-in lines are used when AI is off or slow.
 - **Spectators:** eliminated players keep answering for a shadow score and back a finalist.
 - **Fair buzzer:** the server decides who buzzed first, so two buzzes can never both win.
+- **Play again:** one tap on the podium starts another game with the same players and code, and new questions. Nobody scans again.
 - **Result cards:** a 1080×1350 image to share, with your place, rounds survived, points, whether you backed the winner, and the host's line.
 - **Safe rooms:** limits on spam and code guessing, a room lock once everyone's in, a 30-minute game clock, idle rooms closed, a nickname filter, and all room data deleted after a day.
 - **Any phone, no app:** it runs in the phone's browser, with no install or account, and loads quickly on mobile data.
