@@ -50,6 +50,7 @@ void main() {
       cubit.nextQuestion,
       cubit.endRound,
       cubit.leave,
+      cubit.playAgain,
     ]) {
       when(action).thenAnswer((_) async {});
     }
@@ -760,6 +761,8 @@ void main() {
       expect(find.text('1 of 2'), findsOneWidget);
       expect(find.text('spectators backed Ada'), findsOneWidget);
       expect(find.text('Shadow champion: Dee (900)'), findsOneWidget);
+      await t.tap(find.byKey(const Key('podium.playAgain')));
+      verify(() => cubit.playAgain()).called(1);
       await t.tap(find.text('End and leave'));
       verify(() => cubit.leave()).called(1);
     });
