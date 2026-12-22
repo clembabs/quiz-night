@@ -10,6 +10,7 @@ import '../security/tokens.dart';
 import 'cut_logic.dart';
 import 'nickname.dart';
 import 'question_bank.dart';
+import 'team_names.dart';
 
 /// Grace after the deadline to absorb network latency; server clock only.
 const answerGrace = Duration(milliseconds: 500);
@@ -127,6 +128,7 @@ class RoomService {
     RoomConfig config,
   ) async {
     _validateConfig(config);
+    final teams = TeamNames.validate(config.teams);
     // Only the host who generated a pack holds its token.
     final packId = await QuestionPacks.verifyForRoom(
       session,
@@ -157,6 +159,7 @@ class RoomService {
           showQuestionOnPhones: config.remote || config.showQuestionOnPhones,
           remote: config.remote,
           lockOnStart: config.lockOnStart,
+          teams: teams,
           packId: packId,
         ),
       );
@@ -199,8 +202,9 @@ class RoomService {
   static Future<JoinResult> joinRoom(
     Session session,
     String code,
-    String nickname,
-  ) async {
+    String nickname, {
+    String? team,
+  }) async {
     final name = Nickname.clean(nickname);
     if (name.isEmpty || name.length > Nickname.maxLength) {
       throw _error(
@@ -242,6 +246,15 @@ class RoomService {
       if (players.any((p) => p.nickname.toLowerCase() == name.toLowerCase())) {
         throw _error(QuizErrorCode.nicknameTaken, 'That nickname is taken');
       }
+      // Last, so picking a team is the only thing left to do.
+      final teams = room.teams;
+      if (teams != null && !teams.contains(team)) {
+        throw QuizException(
+          code: QuizErrorCode.teamRequired,
+          message: 'Pick your team to join',
+          teams: teams,
+        );
+      }
       // Late joiners play until the first cut; after it (or in the final)
       // they would be cut at once, so they watch as spectators instead.
       // eliminatedInRound 0 marks "joined late", not "knocked out".
@@ -254,6 +267,7 @@ class RoomService {
         Player(
           roomId: room.id!,
           nickname: name,
+          team: teams == null ? null : team,
           token: token,
           status: spectator ? PlayerStatus.eliminated : PlayerStatus.active,
           eliminatedInRound: spectator ? 0 : null,
@@ -1631,6 +1645,7 @@ class RoomService {
             PlayerView(
               id: p.id!,
               nickname: p.nickname,
+              team: p.team,
               score: p.score,
               shadowScore: p.shadowScore,
               finalScore: p.finalScore,
@@ -1661,6 +1676,7 @@ class RoomService {
       finalQuestionsPlayed: room.finalQuestionsPlayed,
       eliminationRule: room.eliminationRule,
       wildcardUsed: room.wildcardUsed,
+      teams: room.teams,
       locked: room.locked,
       sessionEndsAt: room.status == RoomStatus.finished
           ? null

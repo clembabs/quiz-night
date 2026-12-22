@@ -20,6 +20,7 @@ import '../final/final_logic.dart';
 import '../room_cubit.dart';
 import '../round_logic.dart';
 import '../standings_logic.dart';
+import '../teams/team_board.dart';
 import '../../../widgets/layout/app_scroll.dart';
 
 /// Background a phone cut screen paints behind itself.
@@ -89,6 +90,7 @@ class PhoneCut extends StatelessWidget {
             outcome == CutOutcome.finalist) {
           body = _Survived(
             room: room,
+            me: me,
             finalist: outcome == CutOutcome.finalist,
           );
         } else if (outcome == CutOutcome.out && !keepWatching) {
@@ -338,9 +340,14 @@ class _SuspenseState extends State<_Suspense> {
 
 class _Survived extends StatelessWidget {
   final RoomState room;
+  final PlayerView? me;
   final bool finalist;
 
-  const _Survived({required this.room, required this.finalist});
+  const _Survived({
+    required this.room,
+    required this.me,
+    required this.finalist,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -397,6 +404,7 @@ class _Survived extends StatelessWidget {
                   color: const Color(0xFFE3F2E8),
                 ),
               ),
+              TeamLine(room: room, me: me),
               if (finalist) ...[
                 const SizedBox(height: 16),
                 Text(
@@ -520,46 +528,52 @@ class _Eliminated extends StatelessWidget {
                   child: child,
                 ),
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const OutStamp(),
-                  const SizedBox(height: 16),
-                  Text(
-                    'ELIMINATED',
-                    style: AppTextStyles.displayL.copyWith(fontSize: 44),
+              // Scrolls on short phones: the host's line can run long.
+              child: Center(
+                child: AppScroll(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const OutStamp(),
+                      const SizedBox(height: 16),
+                      Text(
+                        'ELIMINATED',
+                        style: AppTextStyles.displayL.copyWith(fontSize: 44),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Out in Round ${me.eliminatedInRound ?? room.round}'
+                        '${place == null ? '' : ' · finished ${ordinal(place)}'}'
+                        '${bubble ? '\nLost a tie at the line on answer speed' : ''}',
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.body.copyWith(
+                          fontSize: 17,
+                          color: AppColors.maroonPale,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      HostLine(
+                        key: const Key('cut.hostLine'),
+                        line: me.exitLine,
+                        fontSize: 18,
+                        maxLines: 4,
+                      ),
+                      TeamLine(room: room, me: me),
+                      const SizedBox(height: 20),
+                      Text(
+                        "You're a spectator now, but stay close: before the final "
+                        'the host can run a Second Chance to win your way back. '
+                        'Until then, answers count for a shadow score.',
+                        key: const Key('cut.spectatorHint'),
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.body.copyWith(
+                          fontSize: 15,
+                          color: AppColors.maroonPale,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Out in Round ${me.eliminatedInRound ?? room.round}'
-                    '${place == null ? '' : ' · finished ${ordinal(place)}'}'
-                    '${bubble ? '\nLost a tie at the line on answer speed' : ''}',
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.body.copyWith(
-                      fontSize: 17,
-                      color: AppColors.maroonPale,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  HostLine(
-                    key: const Key('cut.hostLine'),
-                    line: me.exitLine,
-                    fontSize: 18,
-                    maxLines: 4,
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    "You're a spectator now, but stay close: before the final "
-                    'the host can run a Second Chance to win your way back. '
-                    'Until then, answers count for a shadow score.',
-                    key: const Key('cut.spectatorHint'),
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.body.copyWith(
-                      fontSize: 15,
-                      color: AppColors.maroonPale,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

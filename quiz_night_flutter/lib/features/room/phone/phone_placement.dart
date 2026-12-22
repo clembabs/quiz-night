@@ -14,6 +14,7 @@ import '../final/result_summary.dart';
 import '../room_cubit.dart';
 import '../round_logic.dart';
 import '../standings_logic.dart';
+import '../teams/team_board.dart';
 import 'result_card.dart';
 
 /// The phone at the end: placement, title, the winner and who you backed.
@@ -157,6 +158,7 @@ class PhonePlacement extends StatelessWidget {
                             style: AppTextStyles.bodySoft,
                           ),
                         ),
+                        TeamLine(room: room, me: me),
                         // No podium on a shared screen: the top three here.
                         if (room.remote) ...[
                           const SizedBox(height: 20),

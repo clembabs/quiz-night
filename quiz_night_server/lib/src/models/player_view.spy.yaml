@@ -3,6 +3,8 @@ class: PlayerView
 fields:
   id: int
   nickname: String
+  ### The team they play for, in a room with teams.
+  team: String?
   score: int
   shadowScore: int
   finalScore: int

@@ -209,15 +209,19 @@ class EndpointRoom extends _isc.EndpointRef {
     {'config': config},
   );
 
+  /// In a room with teams, joining without a valid [team] throws
+  /// `teamRequired` with the names to pick from.
   _ida.Future<_ik8s3h8i.JoinResult> joinRoom(
     String code,
-    String nickname,
-  ) => caller.callServerEndpoint<_ik8s3h8i.JoinResult>(
+    String nickname, {
+    String? team,
+  }) => caller.callServerEndpoint<_ik8s3h8i.JoinResult>(
     'room',
     'joinRoom',
     {
       'code': code,
       'nickname': nickname,
+      'team': team,
     },
   );
 

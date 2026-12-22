@@ -8,8 +8,9 @@ abstract interface class LobbyRepository {
   /// Creates a room and returns the host's seat.
   Future<Seat> createRoom(RoomConfig config);
 
-  /// Joins a room in the lobby and returns the player's seat.
-  Future<Seat> joinRoom(String code, String nickname);
+  /// Joins a room and returns the player's seat. A room with teams fails
+  /// with [FailureKind.teamRequired] until [team] is one of them.
+  Future<Seat> joinRoom(String code, String nickname, {String? team});
 
   /// Whether a saved seat is in an unfinished game; offline counts as live.
   Future<bool> isSeatLive(Seat seat);
@@ -76,10 +77,14 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
   });
 
   @override
-  Future<Seat> joinRoom(String code, String nickname) => _guard(() async {
+  Future<Seat> joinRoom(
+    String code,
+    String nickname, {
+    String? team,
+  }) => _guard(() async {
     final JoinResult r;
     try {
-      r = await _client.room.joinRoom(code, nickname);
+      r = await _client.room.joinRoom(code, nickname, team: team);
     } on QuizException catch (e) {
       // Joining is the one call where "invalid state" means "too late".
       if (e.code == QuizErrorCode.invalidState) {
@@ -207,7 +212,11 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
   static AppFailure toFailure(Object e) {
     if (e is AppFailure) return e;
     if (e is QuizException) {
-      return AppFailure(e.message, kind: _kindOf(e.code));
+      return AppFailure(
+        e.message,
+        kind: _kindOf(e.code),
+        teams: e.teams ?? const [],
+      );
     }
     return AppFailure.connection;
   }
@@ -219,6 +228,7 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
     QuizErrorCode.nicknameTaken => FailureKind.nicknameTaken,
     QuizErrorCode.roomFull => FailureKind.roomFull,
     QuizErrorCode.roomLocked => FailureKind.roomLocked,
+    QuizErrorCode.teamRequired => FailureKind.teamRequired,
     _ => FailureKind.other,
   };
 }

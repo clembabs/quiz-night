@@ -33,6 +33,7 @@ abstract class RoomState
     required this.finalQuestionsPlayed,
     required this.eliminationRule,
     required this.wildcardUsed,
+    this.teams,
     bool? locked,
     this.sessionEndsAt,
     this.endReason,
@@ -67,6 +68,7 @@ abstract class RoomState
     required int finalQuestionsPlayed,
     required _ix1rmfwn.EliminationRule eliminationRule,
     required bool wildcardUsed,
+    List<String>? teams,
     bool? locked,
     DateTime? sessionEndsAt,
     _i1z47hfo.RoomEndReason? endReason,
@@ -104,6 +106,11 @@ abstract class RoomState
       wildcardUsed: _isc.BoolJsonExtension.fromJson(
         jsonSerialization['wildcardUsed'],
       ),
+      teams: jsonSerialization['teams'] == null
+          ? null
+          : _ibnz9izf.Protocol().deserialize<List<String>>(
+              jsonSerialization['teams'],
+            ),
       locked: jsonSerialization['locked'] == null
           ? null
           : _isc.BoolJsonExtension.fromJson(jsonSerialization['locked']),
@@ -189,6 +196,9 @@ abstract class RoomState
 
   bool wildcardUsed;
 
+  /// Team names in the host's order; null without teams.
+  List<String>? teams;
+
   /// Host has closed the room to new players.
   bool locked;
 
@@ -248,6 +258,7 @@ abstract class RoomState
     int? finalQuestionsPlayed,
     _ix1rmfwn.EliminationRule? eliminationRule,
     bool? wildcardUsed,
+    List<String>? teams,
     bool? locked,
     DateTime? sessionEndsAt,
     _i1z47hfo.RoomEndReason? endReason,
@@ -280,6 +291,7 @@ abstract class RoomState
       'finalQuestionsPlayed': finalQuestionsPlayed,
       'eliminationRule': eliminationRule.toJson(),
       'wildcardUsed': wildcardUsed,
+      if (teams != null) 'teams': teams?.toJson(),
       'locked': locked,
       if (sessionEndsAt != null) 'sessionEndsAt': sessionEndsAt?.toJson(),
       if (endReason != null) 'endReason': endReason?.toJson(),
@@ -316,6 +328,7 @@ abstract class RoomState
       'finalQuestionsPlayed': finalQuestionsPlayed,
       'eliminationRule': eliminationRule.toJson(),
       'wildcardUsed': wildcardUsed,
+      if (teams != null) 'teams': teams?.toJson(),
       'locked': locked,
       if (sessionEndsAt != null) 'sessionEndsAt': sessionEndsAt?.toJson(),
       if (endReason != null) 'endReason': endReason?.toJson(),
@@ -359,6 +372,7 @@ class _RoomStateImpl extends RoomState {
     required int finalQuestionsPlayed,
     required _ix1rmfwn.EliminationRule eliminationRule,
     required bool wildcardUsed,
+    List<String>? teams,
     bool? locked,
     DateTime? sessionEndsAt,
     _i1z47hfo.RoomEndReason? endReason,
@@ -387,6 +401,7 @@ class _RoomStateImpl extends RoomState {
          finalQuestionsPlayed: finalQuestionsPlayed,
          eliminationRule: eliminationRule,
          wildcardUsed: wildcardUsed,
+         teams: teams,
          locked: locked,
          sessionEndsAt: sessionEndsAt,
          endReason: endReason,
@@ -421,6 +436,7 @@ class _RoomStateImpl extends RoomState {
     int? finalQuestionsPlayed,
     _ix1rmfwn.EliminationRule? eliminationRule,
     bool? wildcardUsed,
+    Object? teams = _Undefined,
     bool? locked,
     Object? sessionEndsAt = _Undefined,
     Object? endReason = _Undefined,
@@ -450,6 +466,9 @@ class _RoomStateImpl extends RoomState {
       finalQuestionsPlayed: finalQuestionsPlayed ?? this.finalQuestionsPlayed,
       eliminationRule: eliminationRule ?? this.eliminationRule,
       wildcardUsed: wildcardUsed ?? this.wildcardUsed,
+      teams: teams is List<String>?
+          ? teams
+          : this.teams?.map((e0) => e0).toList(),
       locked: locked ?? this.locked,
       sessionEndsAt: sessionEndsAt is DateTime?
           ? sessionEndsAt

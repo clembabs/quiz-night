@@ -19,6 +19,7 @@ abstract class Player
     this.id,
     required this.roomId,
     required this.nickname,
+    this.team,
     int? score,
     int? shadowScore,
     int? finalScore,
@@ -40,6 +41,7 @@ abstract class Player
     int? id,
     required int roomId,
     required String nickname,
+    String? team,
     int? score,
     int? shadowScore,
     int? finalScore,
@@ -57,6 +59,7 @@ abstract class Player
       id: jsonSerialization['id'] as int?,
       roomId: jsonSerialization['roomId'] as int,
       nickname: jsonSerialization['nickname'] as String,
+      team: jsonSerialization['team'] as String?,
       score: jsonSerialization['score'] as int?,
       shadowScore: jsonSerialization['shadowScore'] as int?,
       finalScore: jsonSerialization['finalScore'] as int?,
@@ -87,6 +90,9 @@ abstract class Player
 
   String nickname;
 
+  /// One of the room's teams; null in a room without teams.
+  String? team;
+
   int score;
 
   int shadowScore;
@@ -116,6 +122,7 @@ abstract class Player
     int? id,
     int? roomId,
     String? nickname,
+    String? team,
     int? score,
     int? shadowScore,
     int? finalScore,
@@ -134,6 +141,7 @@ abstract class Player
       if (id != null) 'id': id,
       'roomId': roomId,
       'nickname': nickname,
+      if (team != null) 'team': team,
       'score': score,
       'shadowScore': shadowScore,
       'finalScore': finalScore,
@@ -154,6 +162,7 @@ abstract class Player
       if (id != null) 'id': id,
       'roomId': roomId,
       'nickname': nickname,
+      if (team != null) 'team': team,
       'score': score,
       'shadowScore': shadowScore,
       'finalScore': finalScore,
@@ -180,6 +189,7 @@ class _PlayerImpl extends Player {
     int? id,
     required int roomId,
     required String nickname,
+    String? team,
     int? score,
     int? shadowScore,
     int? finalScore,
@@ -194,6 +204,7 @@ class _PlayerImpl extends Player {
          id: id,
          roomId: roomId,
          nickname: nickname,
+         team: team,
          score: score,
          shadowScore: shadowScore,
          finalScore: finalScore,
@@ -214,6 +225,7 @@ class _PlayerImpl extends Player {
     Object? id = _Undefined,
     int? roomId,
     String? nickname,
+    Object? team = _Undefined,
     int? score,
     int? shadowScore,
     int? finalScore,
@@ -229,6 +241,7 @@ class _PlayerImpl extends Player {
       id: id is int? ? id : this.id,
       roomId: roomId ?? this.roomId,
       nickname: nickname ?? this.nickname,
+      team: team is String? ? team : this.team,
       score: score ?? this.score,
       shadowScore: shadowScore ?? this.shadowScore,
       finalScore: finalScore ?? this.finalScore,

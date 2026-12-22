@@ -63,11 +63,29 @@ class _JoinFormState extends State<JoinForm> {
     });
   }
 
-  void _submit() => context.read<JoinCubit>().join(_code.text, _name.text);
+  void _submit({String? team}) =>
+      context.read<JoinCubit>().join(_code.text, _name.text, team: team);
+
+  /// The teams just appeared below the fields: put the keyboard away and
+  /// bring them into view.
+  void _showTeams() {
+    FocusScope.of(context).unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _submitArea.currentContext;
+      if (target == null || !target.mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 200),
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<JoinCubit, JoinState>(
+    return BlocConsumer<JoinCubit, JoinState>(
+      listenWhen: (a, b) => a.teams.isEmpty && b.teams.isNotEmpty,
+      listener: (context, state) => _showTeams(),
       builder: (context, state) {
         final notFound = state.errorKind == JoinError.roomNotFound;
         // Problems with the room itself go in a banner, not under a field.
@@ -94,6 +112,7 @@ class _JoinFormState extends State<JoinForm> {
               autocorrect: false,
               enableSuggestions: false,
               inputFormatters: RoomCode.formatters,
+              onChanged: (_) => context.read<JoinCubit>().codeChanged(),
               style: AppTextStyles.codeInput,
               decoration: InputDecoration(
                 hintText: RoomCode.example,
@@ -142,34 +161,41 @@ class _JoinFormState extends State<JoinForm> {
                 child: Text(fieldError, style: AppTextStyles.error),
               ),
             const SizedBox(height: 20),
-            SizedBox(
-              key: _submitArea,
-              height: 60,
-              child: FilledButton(
-                key: const Key('join.submit'),
-                onPressed: state.submitting ? null : _submit,
-                style: FilledButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+            if (state.teams.isNotEmpty)
+              _TeamPicker(
+                key: _submitArea,
+                teams: state.teams,
+                onPick: state.submitting ? null : (team) => _submit(team: team),
+              )
+            else
+              SizedBox(
+                key: _submitArea,
+                height: 60,
+                child: FilledButton(
+                  key: const Key('join.submit'),
+                  onPressed: state.submitting ? null : () => _submit(),
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
+                  child: state.submitting
+                      ? const SizedBox.square(
+                          dimension: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 3,
+                            color: AppColors.goldInk,
+                          ),
+                        )
+                      : Text(
+                          'JOIN GAME',
+                          style: AppTextStyles.headline.copyWith(
+                            fontSize: 22,
+                            color: AppColors.goldInk,
+                          ),
+                        ),
                 ),
-                child: state.submitting
-                    ? const SizedBox.square(
-                        dimension: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 3,
-                          color: AppColors.goldInk,
-                        ),
-                      )
-                    : Text(
-                        'JOIN GAME',
-                        style: AppTextStyles.headline.copyWith(
-                          fontSize: 22,
-                          color: AppColors.goldInk,
-                        ),
-                      ),
               ),
-            ),
             const SizedBox(height: 16),
             TextButton(
               key: const Key('home.host'),
@@ -191,6 +217,53 @@ class _JoinFormState extends State<JoinForm> {
   static OutlineInputBorder _codeBorder(Color color) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(AppRadii.md),
     borderSide: BorderSide(color: color, width: AppBorders.focus),
+  );
+}
+
+/// "Pick your team": one tap joins for that team.
+class _TeamPicker extends StatelessWidget {
+  final List<String> teams;
+
+  /// Null while joining.
+  final ValueChanged<String>? onPick;
+
+  const _TeamPicker({super.key, required this.teams, required this.onPick});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        'PICK YOUR TEAM',
+        style: AppTextStyles.headline.copyWith(
+          fontSize: 22,
+          color: AppColors.gold,
+        ),
+      ),
+      const SizedBox(height: 12),
+      for (final team in teams) ...[
+        FilledButton(
+          key: Key('join.team.$team'),
+          onPressed: onPick == null ? null : () => onPick!(team),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(56),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: Text(
+            team,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.headline.copyWith(
+              fontSize: 20,
+              color: AppColors.goldInk,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+    ],
   );
 }
 

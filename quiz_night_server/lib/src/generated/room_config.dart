@@ -10,6 +10,7 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:quiz_night_server/src/generated/protocol.dart' as _izn0xfae;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'elimination_rule.dart' as _ix1rmfwn;
 import 'tiebreak_mode.dart' as _ixk2jfuv;
@@ -29,6 +30,7 @@ abstract class RoomConfig
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    this.teams,
     this.packId,
     this.packToken,
   }) : questionsPerRound = questionsPerRound ?? 5,
@@ -56,6 +58,7 @@ abstract class RoomConfig
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    List<String>? teams,
     int? packId,
     String? packToken,
   }) = _RoomConfigImpl;
@@ -90,6 +93,11 @@ abstract class RoomConfig
       lockOnStart: jsonSerialization['lockOnStart'] == null
           ? null
           : _is.BoolJsonExtension.fromJson(jsonSerialization['lockOnStart']),
+      teams: jsonSerialization['teams'] == null
+          ? null
+          : _izn0xfae.Protocol().deserialize<List<String>>(
+              jsonSerialization['teams'],
+            ),
       packId: jsonSerialization['packId'] as int?,
       packToken: jsonSerialization['packToken'] as String?,
     );
@@ -122,6 +130,9 @@ abstract class RoomConfig
   /// Lock the room to new players as soon as the game starts.
   bool lockOnStart;
 
+  /// School vs school: 2-8 team names to pick from when joining; null = off.
+  List<String>? teams;
+
   /// An AI-written pack to play, from generatePack; with its token.
   int? packId;
 
@@ -142,6 +153,7 @@ abstract class RoomConfig
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    List<String>? teams,
     int? packId,
     String? packToken,
   });
@@ -160,6 +172,7 @@ abstract class RoomConfig
       'showQuestionOnPhones': showQuestionOnPhones,
       'remote': remote,
       'lockOnStart': lockOnStart,
+      if (teams != null) 'teams': teams?.toJson(),
       if (packId != null) 'packId': packId,
       if (packToken != null) 'packToken': packToken,
     };
@@ -180,6 +193,7 @@ abstract class RoomConfig
       'showQuestionOnPhones': showQuestionOnPhones,
       'remote': remote,
       'lockOnStart': lockOnStart,
+      if (teams != null) 'teams': teams?.toJson(),
       if (packId != null) 'packId': packId,
       if (packToken != null) 'packToken': packToken,
     };
@@ -206,6 +220,7 @@ class _RoomConfigImpl extends RoomConfig {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    List<String>? teams,
     int? packId,
     String? packToken,
   }) : super._(
@@ -220,6 +235,7 @@ class _RoomConfigImpl extends RoomConfig {
          showQuestionOnPhones: showQuestionOnPhones,
          remote: remote,
          lockOnStart: lockOnStart,
+         teams: teams,
          packId: packId,
          packToken: packToken,
        );
@@ -240,6 +256,7 @@ class _RoomConfigImpl extends RoomConfig {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    Object? teams = _Undefined,
     Object? packId = _Undefined,
     Object? packToken = _Undefined,
   }) {
@@ -255,6 +272,9 @@ class _RoomConfigImpl extends RoomConfig {
       showQuestionOnPhones: showQuestionOnPhones ?? this.showQuestionOnPhones,
       remote: remote ?? this.remote,
       lockOnStart: lockOnStart ?? this.lockOnStart,
+      teams: teams is List<String>?
+          ? teams
+          : this.teams?.map((e0) => e0).toList(),
       packId: packId is int? ? packId : this.packId,
       packToken: packToken is String? ? packToken : this.packToken,
     );

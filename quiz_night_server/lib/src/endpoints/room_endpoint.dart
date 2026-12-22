@@ -11,17 +11,20 @@ class RoomEndpoint extends Endpoint {
     return RoomService.createRoom(session, config);
   }
 
+  /// In a room with teams, joining without a valid [team] throws
+  /// `teamRequired` with the names to pick from.
   Future<JoinResult> joinRoom(
     Session session,
     String code,
-    String nickname,
-  ) async {
+    String nickname, {
+    String? team,
+  }) async {
     // Too many wrong codes from this address: stop it guessing room codes.
     Guard.checkFailures(session, Limits.wrongCode);
     Guard.check(session, Limits.joinRoom);
     Guard.check(session, Limits.joinPerRoom, key: 'room:${code.trim()}');
     try {
-      return await RoomService.joinRoom(session, code, nickname);
+      return await RoomService.joinRoom(session, code, nickname, team: team);
     } on QuizException catch (e) {
       if (e.code == QuizErrorCode.roomNotFound) {
         Guard.recordFailure(session, Limits.wrongCode);

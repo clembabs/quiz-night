@@ -10,6 +10,7 @@ import '../../../widgets/qn/player_chip.dart';
 import '../../../widgets/qn/standings_row.dart';
 import '../final/final_logic.dart';
 import '../room_cubit.dart';
+import '../teams/team_logic.dart';
 import '../../../widgets/layout/app_scroll.dart';
 
 /// The projector podium: blocks rise 3rd → 2nd → 1st, then the backers.
@@ -165,10 +166,60 @@ class HostPodium extends StatelessWidget {
         ],
         Expanded(child: split),
         const SizedBox(height: 24),
-        const _PodiumActions(),
+        if (topTeamLine(room) case final line?)
+          if (portrait) ...[
+            _TopTeam(line: line),
+            const SizedBox(height: 12),
+            const _PodiumActions(),
+          ] else
+            // Beside the buttons, so the podium keeps its height.
+            Row(
+              children: [
+                Expanded(child: _TopTeam(line: line)),
+                const SizedBox(width: 32),
+                const _PodiumActions(),
+              ],
+            )
+        else
+          const _PodiumActions(),
       ],
     );
   }
+}
+
+/// The winning team, once the podium has risen.
+class _TopTeam extends StatelessWidget {
+  final ({String title, String detail}) line;
+
+  const _TopTeam({required this.line});
+
+  @override
+  Widget build(BuildContext context) => _FadeInLate(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            line.title.toUpperCase(),
+            key: const Key('podium.topTeam'),
+            maxLines: 1,
+            style: AppProjectorText.title.copyWith(
+              fontSize: 44,
+              color: AppColors.gold,
+            ),
+          ),
+        ),
+        Text(
+          line.detail,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppProjectorText.bodySoft.copyWith(fontSize: 28),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Another game with everyone still here, or the end of the night.

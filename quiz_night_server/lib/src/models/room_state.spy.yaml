@@ -12,6 +12,8 @@ fields:
   finalQuestionsPlayed: int
   eliminationRule: EliminationRule
   wildcardUsed: bool
+  ### Team names in the host's order; null without teams.
+  teams: List<String>?
   ### Host has closed the room to new players.
   locked: bool, default=false
   ### When the 30-minute game ends (server clock); null if not running.

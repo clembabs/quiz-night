@@ -334,6 +334,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String>(),
               nullable: false,
             ),
+            'team': _is.ParameterDescription(
+              name: 'team',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
           },
           call:
               (
@@ -343,6 +348,7 @@ class Endpoints extends _is.EndpointDispatch {
                 session,
                 params['code'],
                 params['nickname'],
+                team: params['team'],
               ),
         ),
         'rejoin': _is.MethodConnector(

@@ -19,6 +19,9 @@ Color moveColor(int? move) {
 class StandingsRow extends StatelessWidget {
   final int rank;
   final String nickname;
+
+  /// Shown small under the name, in a game with teams.
+  final String? team;
   final int score;
   final int? move;
   final bool belowLine;
@@ -32,6 +35,7 @@ class StandingsRow extends StatelessWidget {
     super.key,
     required this.rank,
     required this.nickname,
+    this.team,
     required this.score,
     this.move,
     this.belowLine = false,
@@ -86,14 +90,16 @@ class StandingsRow extends StatelessWidget {
                     height: 1.1,
                   ),
                 ),
-                if (belowLine)
+                if (belowLine || team != null)
                   Text(
-                    '! DANGER',
+                    [if (belowLine) '! DANGER', ?team].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.label.copyWith(
                       fontSize: 20 * s,
                       height: 1.0,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.errorText,
+                      color: belowLine ? AppColors.errorText : AppColors.muted,
                     ),
                   ),
               ],

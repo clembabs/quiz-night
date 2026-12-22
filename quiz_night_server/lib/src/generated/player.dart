@@ -18,6 +18,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     this.id,
     required this.roomId,
     required this.nickname,
+    this.team,
     this.token,
     int? score,
     int? shadowScore,
@@ -40,6 +41,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     int? id,
     required int roomId,
     required String nickname,
+    String? team,
     String? token,
     int? score,
     int? shadowScore,
@@ -58,6 +60,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
       id: jsonSerialization['id'] as int?,
       roomId: jsonSerialization['roomId'] as int,
       nickname: jsonSerialization['nickname'] as String,
+      team: jsonSerialization['team'] as String?,
       token: jsonSerialization['token'] as String?,
       score: jsonSerialization['score'] as int?,
       shadowScore: jsonSerialization['shadowScore'] as int?,
@@ -90,6 +93,9 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
   int roomId;
 
   String nickname;
+
+  /// One of the room's teams; null in a room without teams.
+  String? team;
 
   String? token;
 
@@ -125,6 +131,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     int? id,
     int? roomId,
     String? nickname,
+    String? team,
     String? token,
     int? score,
     int? shadowScore,
@@ -144,6 +151,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
       if (id != null) 'id': id,
       'roomId': roomId,
       'nickname': nickname,
+      if (team != null) 'team': team,
       if (token != null) 'token': token,
       'score': score,
       'shadowScore': shadowScore,
@@ -165,6 +173,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
       if (id != null) 'id': id,
       'roomId': roomId,
       'nickname': nickname,
+      if (team != null) 'team': team,
       'score': score,
       'shadowScore': shadowScore,
       'finalScore': finalScore,
@@ -213,6 +222,7 @@ class _PlayerImpl extends Player {
     int? id,
     required int roomId,
     required String nickname,
+    String? team,
     String? token,
     int? score,
     int? shadowScore,
@@ -228,6 +238,7 @@ class _PlayerImpl extends Player {
          id: id,
          roomId: roomId,
          nickname: nickname,
+         team: team,
          token: token,
          score: score,
          shadowScore: shadowScore,
@@ -249,6 +260,7 @@ class _PlayerImpl extends Player {
     Object? id = _Undefined,
     int? roomId,
     String? nickname,
+    Object? team = _Undefined,
     Object? token = _Undefined,
     int? score,
     int? shadowScore,
@@ -265,6 +277,7 @@ class _PlayerImpl extends Player {
       id: id is int? ? id : this.id,
       roomId: roomId ?? this.roomId,
       nickname: nickname ?? this.nickname,
+      team: team is String? ? team : this.team,
       token: token is String? ? token : this.token,
       score: score ?? this.score,
       shadowScore: shadowScore ?? this.shadowScore,
@@ -294,6 +307,11 @@ class PlayerUpdateTable extends _is.UpdateTable<PlayerTable> {
 
   _is.ColumnValue<String, String> nickname(String value) => _is.ColumnValue(
     table.nickname,
+    value,
+  );
+
+  _is.ColumnValue<String, String> team(String? value) => _is.ColumnValue(
+    table.team,
     value,
   );
 
@@ -368,6 +386,10 @@ class PlayerTable extends _is.Table<int?> {
       'nickname',
       this,
     );
+    team = _is.ColumnString(
+      'team',
+      this,
+    );
     token = _is.ColumnString(
       'token',
       this,
@@ -427,6 +449,9 @@ class PlayerTable extends _is.Table<int?> {
 
   late final _is.ColumnString nickname;
 
+  /// One of the room's teams; null in a room without teams.
+  late final _is.ColumnString team;
+
   late final _is.ColumnString token;
 
   late final _is.ColumnInt score;
@@ -456,6 +481,7 @@ class PlayerTable extends _is.Table<int?> {
     id,
     roomId,
     nickname,
+    team,
     token,
     score,
     shadowScore,

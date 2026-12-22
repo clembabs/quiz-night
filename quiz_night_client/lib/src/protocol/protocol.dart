@@ -286,6 +286,12 @@ class Protocol extends _isc.SerializationManager {
               : null)
           as T;
     }
+    if (t == _isc.getType<List<String>?>()) {
+      return (data != null
+              ? (data as List).map((e) => deserialize<String>(e)).toList()
+              : null)
+          as T;
+    }
     if (t == List<_ijz1mobl.PlayerView>) {
       return (data as List)
               .map((e) => deserialize<_ijz1mobl.PlayerView>(e))

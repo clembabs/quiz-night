@@ -41,6 +41,7 @@ Lobby → Round 1 (N questions) → Cut → Round 2 → Cut → … → Buzzer f
 9. **Buzzer final:** fixed number of questions. First finalist to buzz answers (tap on phone). Right = points; wrong = locked out of that question and others may buzz.
 10. **Podium:** top three, and "who backed the winner".
 11. **Play again (optional):** the host sends the room back to the lobby with the same players and code; scores reset, players who left are dropped.
+12. **School vs school (optional):** the host types 2-8 team names when creating the room; each player picks one when joining. Cuts stay individual. Teams rank by players still in, then by average points (the final included; late joiners don't count towards the average). Level teams share the place.
 
 ---
 

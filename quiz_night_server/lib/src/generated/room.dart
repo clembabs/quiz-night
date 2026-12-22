@@ -39,6 +39,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    this.teams,
     bool? wildcardUsed,
     bool? locked,
     this.startingPlayerCount,
@@ -91,6 +92,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    List<String>? teams,
     bool? wildcardUsed,
     bool? locked,
     int? startingPlayerCount,
@@ -148,6 +150,11 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       lockOnStart: jsonSerialization['lockOnStart'] == null
           ? null
           : _is.BoolJsonExtension.fromJson(jsonSerialization['lockOnStart']),
+      teams: jsonSerialization['teams'] == null
+          ? null
+          : _izn0xfae.Protocol().deserialize<List<String>>(
+              jsonSerialization['teams'],
+            ),
       wildcardUsed: jsonSerialization['wildcardUsed'] == null
           ? null
           : _is.BoolJsonExtension.fromJson(jsonSerialization['wildcardUsed']),
@@ -251,6 +258,9 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
   /// Lock to new players when the host presses Start.
   bool lockOnStart;
 
+  /// Team names players pick from; null when everyone plays for themselves.
+  List<String>? teams;
+
   bool wildcardUsed;
 
   /// Host has closed the room to new players.
@@ -320,6 +330,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    List<String>? teams,
     bool? wildcardUsed,
     bool? locked,
     int? startingPlayerCount,
@@ -361,6 +372,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'showQuestionOnPhones': showQuestionOnPhones,
       'remote': remote,
       'lockOnStart': lockOnStart,
+      if (teams != null) 'teams': teams?.toJson(),
       'wildcardUsed': wildcardUsed,
       'locked': locked,
       if (startingPlayerCount != null)
@@ -406,6 +418,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'showQuestionOnPhones': showQuestionOnPhones,
       'remote': remote,
       'lockOnStart': lockOnStart,
+      if (teams != null) 'teams': teams?.toJson(),
       'wildcardUsed': wildcardUsed,
       'locked': locked,
       if (startingPlayerCount != null)
@@ -481,6 +494,7 @@ class _RoomImpl extends Room {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    List<String>? teams,
     bool? wildcardUsed,
     bool? locked,
     int? startingPlayerCount,
@@ -518,6 +532,7 @@ class _RoomImpl extends Room {
          showQuestionOnPhones: showQuestionOnPhones,
          remote: remote,
          lockOnStart: lockOnStart,
+         teams: teams,
          wildcardUsed: wildcardUsed,
          locked: locked,
          startingPlayerCount: startingPlayerCount,
@@ -561,6 +576,7 @@ class _RoomImpl extends Room {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    Object? teams = _Undefined,
     bool? wildcardUsed,
     bool? locked,
     Object? startingPlayerCount = _Undefined,
@@ -601,6 +617,9 @@ class _RoomImpl extends Room {
       showQuestionOnPhones: showQuestionOnPhones ?? this.showQuestionOnPhones,
       remote: remote ?? this.remote,
       lockOnStart: lockOnStart ?? this.lockOnStart,
+      teams: teams is List<String>?
+          ? teams
+          : this.teams?.map((e0) => e0).toList(),
       wildcardUsed: wildcardUsed ?? this.wildcardUsed,
       locked: locked ?? this.locked,
       startingPlayerCount: startingPlayerCount is int?
@@ -737,6 +756,12 @@ class RoomUpdateTable extends _is.UpdateTable<RoomTable> {
     table.lockOnStart,
     value,
   );
+
+  _is.ColumnValue<List<String>, List<String>> teams(List<String>? value) =>
+      _is.ColumnValue(
+        table.teams,
+        value,
+      );
 
   _is.ColumnValue<bool, bool> wildcardUsed(bool value) => _is.ColumnValue(
     table.wildcardUsed,
@@ -918,6 +943,10 @@ class RoomTable extends _is.Table<int?> {
       this,
       hasDefault: true,
     );
+    teams = _is.ColumnSerializable<List<String>>(
+      'teams',
+      this,
+    );
     wildcardUsed = _is.ColumnBool(
       'wildcardUsed',
       this,
@@ -1038,6 +1067,9 @@ class RoomTable extends _is.Table<int?> {
   /// Lock to new players when the host presses Start.
   late final _is.ColumnBool lockOnStart;
 
+  /// Team names players pick from; null when everyone plays for themselves.
+  late final _is.ColumnSerializable<List<String>> teams;
+
   late final _is.ColumnBool wildcardUsed;
 
   /// Host has closed the room to new players.
@@ -1102,6 +1134,7 @@ class RoomTable extends _is.Table<int?> {
     showQuestionOnPhones,
     remote,
     lockOnStart,
+    teams,
     wildcardUsed,
     locked,
     startingPlayerCount,

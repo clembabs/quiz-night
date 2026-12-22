@@ -325,6 +325,16 @@ class _Form extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         _Section(
+          title: 'Who plays?',
+          subtitle: state.teamMode
+              ? 'Players pick their school, class or department when they '
+                    'join. They are still knocked out one by one; the team '
+                    'with the most players left leads.'
+              : 'Everyone plays for themselves.',
+          child: _TeamsSection(state: state),
+        ),
+        const SizedBox(height: 20),
+        _Section(
           title: 'Elimination rule',
           child: LayoutBuilder(
             builder: (context, box) {
@@ -419,6 +429,64 @@ class _Form extends StatelessWidget {
               'leave it empty for the built-in general knowledge.',
           child: _TopicSection(config: state.toConfig()),
         ),
+      ],
+    );
+  }
+}
+
+/// Solo or school vs school, and the team names.
+class _TeamsSection extends StatelessWidget {
+  final HostSetupState state;
+
+  const _TeamsSection({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<HostSetupCubit>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _Choice(
+              key: const Key('setup.teams.off'),
+              text: 'Solo',
+              width: 170,
+              selected: !state.teamMode,
+              onTap: () => cubit.setTeamMode(false),
+            ),
+            _Choice(
+              key: const Key('setup.teams.on'),
+              text: 'School vs school',
+              width: 210,
+              selected: state.teamMode,
+              onTap: () => cubit.setTeamMode(true),
+            ),
+          ],
+        ),
+        if (state.teamMode) ...[
+          const SizedBox(height: 20),
+          _Label(
+            'Teams, one per line (${state.teams.length} of '
+            '${HostSetupLimits.teams.max})',
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            key: const Key('setup.teams.names'),
+            initialValue: state.teamsText,
+            minLines: 3,
+            maxLines: 8,
+            keyboardType: TextInputType.multiline,
+            textCapitalization: TextCapitalization.words,
+            style: AppTextStyles.input,
+            decoration: const InputDecoration(
+              hintText: 'Kings College\nQueens College',
+            ),
+            onChanged: cubit.setTeamsText,
+          ),
+        ],
       ],
     );
   }
