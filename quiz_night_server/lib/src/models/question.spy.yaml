@@ -8,6 +8,8 @@ fields:
   round: int
   isFinal: bool, default=false
   isTiebreak: bool, default=false
+  ### For knocked-out players only: the fastest right answer joins the final.
+  isSecondChance: bool, default=false
   text: String
   options: List<String>
   correctIndex: int

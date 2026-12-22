@@ -322,6 +322,19 @@ class EndpointRoom extends _isc.EndpointRef {
     },
   );
 
+  /// One question for the knocked-out players, for a place in the final.
+  _ida.Future<void> startSecondChance(
+    String code,
+    String hostToken,
+  ) => caller.callServerEndpoint<void>(
+    'room',
+    'startSecondChance',
+    {
+      'code': code,
+      'hostToken': hostToken,
+    },
+  );
+
   _ida.Future<void> useWildcard(
     String code,
     String hostToken,

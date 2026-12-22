@@ -271,6 +271,9 @@ class RoomCubit extends Cubit<RoomViewState> {
   Future<void> reveal() => _act(() => _game.reveal(state.seat));
   Future<void> endRound() => _act(() => _game.endRound(state.seat));
 
+  Future<void> startSecondChance() =>
+      _act(() => _game.startSecondChance(state.seat));
+
   /// Host: show the standings board with the danger line before the cut.
   void showStandings() {
     if (state.seat.isHost && state.room?.status == RoomStatus.reveal) {

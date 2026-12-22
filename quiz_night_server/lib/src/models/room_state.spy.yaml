@@ -28,6 +28,10 @@ fields:
   players: List<PlayerView>
   lastElimination: EliminationEvent?
   buzzerHolderId: int?
+  ### The host can run the Second Chance question now.
+  secondChanceAvailable: bool, default=false
+  ### Who won their way back into the final, once revealed.
+  secondChanceWinnerId: int?
   ### Finalist who answered the current final question correctly, if any.
   buzzWinnerId: int?
   ### Whether phones show the question text (host setting).

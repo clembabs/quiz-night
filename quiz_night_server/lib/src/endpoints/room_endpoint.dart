@@ -75,6 +75,16 @@ class RoomEndpoint extends Endpoint {
     return RoomService.endRound(session, code, hostToken);
   }
 
+  /// One question for the knocked-out players, for a place in the final.
+  Future<void> startSecondChance(
+    Session session,
+    String code,
+    String hostToken,
+  ) {
+    Guard.check(session, Limits.hostAction, key: hostToken);
+    return RoomService.startSecondChance(session, code, hostToken);
+  }
+
   Future<void> useWildcard(
     Session session,
     String code,

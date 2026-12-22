@@ -23,14 +23,17 @@ import 'host/host_lobby.dart';
 import 'host/host_podium.dart';
 import 'host/host_question.dart';
 import 'host/host_reveal.dart';
+import 'host/host_second_chance.dart';
 import 'host/host_standings.dart';
 import 'phone/phone_cut.dart';
 import 'phone/phone_final.dart';
 import 'phone/phone_placement.dart';
 import 'phone/phone_question.dart';
 import 'phone/phone_result.dart';
+import 'phone/phone_second_chance.dart';
 import 'phone/phone_waiting.dart';
 import 'room_cubit.dart';
+import 'round_logic.dart';
 
 /// The in-room screen for both roles. Picks a view from the live status.
 class RoomScreen extends StatefulWidget {
@@ -164,6 +167,9 @@ class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
         large: true,
         child: HostQuestion(room: room, clockOffset: state.clockOffset),
       ),
+      RoomStatus.reveal when inSecondChance(room) => HostSecondChance(
+        room: room,
+      ),
       RoomStatus.reveal when q != null && !inFinal =>
         state.showingStandings
             ? HostStandings(room: room, rankMoves: state.rankMoves)
@@ -225,6 +231,17 @@ class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
     final inFinal = q != null && q.isFinal;
     return switch (room.status) {
       RoomStatus.lobby => PhoneWaiting(room: room, me: me),
+      RoomStatus.question when inSecondChance(room) && !playsSecondChance(me) =>
+        _getReady(
+          room,
+          state,
+          PhoneSecondChanceWatch(room: room, me: me),
+        ),
+      RoomStatus.reveal when inSecondChance(room) => PhoneSecondChanceResult(
+        room: room,
+        me: me,
+        myBackedId: state.myBackedId,
+      ),
       RoomStatus.question when q != null && !inFinal => _getReady(
         room,
         state,
@@ -277,6 +294,7 @@ class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
 String phoneHeaderLabel(RoomState room, PlayerView? me) {
   if (room.status == RoomStatus.finished) return 'Results';
   if (room.status == RoomStatus.lobby) return 'Lobby';
+  if (inSecondChance(room)) return 'Second Chance';
   if (me?.status == PlayerStatus.eliminated) return 'Spectating';
   if (room.question?.isFinal ?? false) return 'Final';
   return 'Round ${room.round}';
@@ -287,6 +305,7 @@ String hostTopLabel(RoomState room, RoomViewState state) {
   final q = room.question;
   return switch (room.status) {
     RoomStatus.lobby => 'Lobby',
+    _ when inSecondChance(room) => 'Second Chance',
     RoomStatus.question when q != null && !q.isFinal =>
       'Round ${q.round} · Question ${q.indexInRound} of ${room.questionsPerRound}',
     RoomStatus.reveal when q != null && !q.isFinal =>

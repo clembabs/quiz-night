@@ -5,6 +5,8 @@ fields:
   round: int
   indexInRound: int
   isFinal: bool
+  ### For knocked-out players only: the fastest right answer joins the final.
+  isSecondChance: bool, default=false
   text: String
   options: List<String>
   timeLimitSeconds: int

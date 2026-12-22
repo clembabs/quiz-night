@@ -96,7 +96,9 @@ class HostCut extends StatelessWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: seq.isDone
-                    ? HostStepButton(room: room)
+                    ? room.secondChanceAvailable
+                          ? const _SecondChanceChoice()
+                          : HostStepButton(room: room)
                     : HostTextButton(
                         label: 'Skip',
                         onPressed: context.read<RevealSequenceCubit>().skip,
@@ -106,6 +108,34 @@ class HostCut extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Before the final: let the knocked-out players fight for a place, or not.
+class _SecondChanceChoice extends StatelessWidget {
+  const _SecondChanceChoice();
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<RoomCubit>();
+    return Wrap(
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 24,
+      runSpacing: 16,
+      children: [
+        HostTextButton(
+          label: 'Skip to the final',
+          onPressed: cubit.nextQuestion,
+        ),
+        HostButton(
+          label: 'Second Chance',
+          buttonKey: const Key('host.secondChance'),
+          height: 96,
+          onPressed: cubit.startSecondChance,
+        ),
+      ],
     );
   }
 }

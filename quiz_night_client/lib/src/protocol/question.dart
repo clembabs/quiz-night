@@ -23,13 +23,15 @@ abstract class Question
     required this.round,
     bool? isFinal,
     bool? isTiebreak,
+    bool? isSecondChance,
     required this.text,
     required this.options,
     required this.correctIndex,
     required this.timeLimitSeconds,
   }) : gameNumber = gameNumber ?? 1,
        isFinal = isFinal ?? false,
-       isTiebreak = isTiebreak ?? false;
+       isTiebreak = isTiebreak ?? false,
+       isSecondChance = isSecondChance ?? false;
 
   factory Question({
     int? id,
@@ -39,6 +41,7 @@ abstract class Question
     required int round,
     bool? isFinal,
     bool? isTiebreak,
+    bool? isSecondChance,
     required String text,
     required List<String> options,
     required int correctIndex,
@@ -58,6 +61,11 @@ abstract class Question
       isTiebreak: jsonSerialization['isTiebreak'] == null
           ? null
           : _isc.BoolJsonExtension.fromJson(jsonSerialization['isTiebreak']),
+      isSecondChance: jsonSerialization['isSecondChance'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(
+              jsonSerialization['isSecondChance'],
+            ),
       text: jsonSerialization['text'] as String,
       options: _ibnz9izf.Protocol().deserialize<List<String>>(
         jsonSerialization['options'],
@@ -85,6 +93,9 @@ abstract class Question
 
   bool isTiebreak;
 
+  /// For knocked-out players only: the fastest right answer joins the final.
+  bool isSecondChance;
+
   String text;
 
   List<String> options;
@@ -104,6 +115,7 @@ abstract class Question
     int? round,
     bool? isFinal,
     bool? isTiebreak,
+    bool? isSecondChance,
     String? text,
     List<String>? options,
     int? correctIndex,
@@ -120,6 +132,7 @@ abstract class Question
       'round': round,
       'isFinal': isFinal,
       'isTiebreak': isTiebreak,
+      'isSecondChance': isSecondChance,
       'text': text,
       'options': options.toJson(),
       'correctIndex': correctIndex,
@@ -138,6 +151,7 @@ abstract class Question
       'round': round,
       'isFinal': isFinal,
       'isTiebreak': isTiebreak,
+      'isSecondChance': isSecondChance,
       'text': text,
       'options': options.toJson(),
       'correctIndex': correctIndex,
@@ -162,6 +176,7 @@ class _QuestionImpl extends Question {
     required int round,
     bool? isFinal,
     bool? isTiebreak,
+    bool? isSecondChance,
     required String text,
     required List<String> options,
     required int correctIndex,
@@ -174,6 +189,7 @@ class _QuestionImpl extends Question {
          round: round,
          isFinal: isFinal,
          isTiebreak: isTiebreak,
+         isSecondChance: isSecondChance,
          text: text,
          options: options,
          correctIndex: correctIndex,
@@ -192,6 +208,7 @@ class _QuestionImpl extends Question {
     int? round,
     bool? isFinal,
     bool? isTiebreak,
+    bool? isSecondChance,
     String? text,
     List<String>? options,
     int? correctIndex,
@@ -205,6 +222,7 @@ class _QuestionImpl extends Question {
       round: round ?? this.round,
       isFinal: isFinal ?? this.isFinal,
       isTiebreak: isTiebreak ?? this.isTiebreak,
+      isSecondChance: isSecondChance ?? this.isSecondChance,
       text: text ?? this.text,
       options: options ?? this.options.map((e0) => e0).toList(),
       correctIndex: correctIndex ?? this.correctIndex,

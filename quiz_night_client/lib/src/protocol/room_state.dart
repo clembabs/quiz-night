@@ -44,12 +44,15 @@ abstract class RoomState
     required this.players,
     this.lastElimination,
     this.buzzerHolderId,
+    bool? secondChanceAvailable,
+    this.secondChanceWinnerId,
     this.buzzWinnerId,
     bool? showQuestionOnPhones,
     bool? remote,
     this.projectedSurvivors,
   }) : gameNumber = gameNumber ?? 1,
        locked = locked ?? false,
+       secondChanceAvailable = secondChanceAvailable ?? false,
        showQuestionOnPhones = showQuestionOnPhones ?? true,
        remote = remote ?? false;
 
@@ -75,6 +78,8 @@ abstract class RoomState
     required List<_ijz1mobl.PlayerView> players,
     _i044r49r.EliminationEvent? lastElimination,
     int? buzzerHolderId,
+    bool? secondChanceAvailable,
+    int? secondChanceWinnerId,
     int? buzzWinnerId,
     bool? showQuestionOnPhones,
     bool? remote,
@@ -144,6 +149,12 @@ abstract class RoomState
               jsonSerialization['lastElimination'],
             ),
       buzzerHolderId: jsonSerialization['buzzerHolderId'] as int?,
+      secondChanceAvailable: jsonSerialization['secondChanceAvailable'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(
+              jsonSerialization['secondChanceAvailable'],
+            ),
+      secondChanceWinnerId: jsonSerialization['secondChanceWinnerId'] as int?,
       buzzWinnerId: jsonSerialization['buzzWinnerId'] as int?,
       showQuestionOnPhones: jsonSerialization['showQuestionOnPhones'] == null
           ? null
@@ -205,6 +216,12 @@ abstract class RoomState
 
   int? buzzerHolderId;
 
+  /// The host can run the Second Chance question now.
+  bool secondChanceAvailable;
+
+  /// Who won their way back into the final, once revealed.
+  int? secondChanceWinnerId;
+
   /// Finalist who answered the current final question correctly, if any.
   int? buzzWinnerId;
 
@@ -242,6 +259,8 @@ abstract class RoomState
     List<_ijz1mobl.PlayerView>? players,
     _i044r49r.EliminationEvent? lastElimination,
     int? buzzerHolderId,
+    bool? secondChanceAvailable,
+    int? secondChanceWinnerId,
     int? buzzWinnerId,
     bool? showQuestionOnPhones,
     bool? remote,
@@ -273,6 +292,9 @@ abstract class RoomState
       'players': players.toJson(valueToJson: (v) => v.toJson()),
       if (lastElimination != null) 'lastElimination': lastElimination?.toJson(),
       if (buzzerHolderId != null) 'buzzerHolderId': buzzerHolderId,
+      'secondChanceAvailable': secondChanceAvailable,
+      if (secondChanceWinnerId != null)
+        'secondChanceWinnerId': secondChanceWinnerId,
       if (buzzWinnerId != null) 'buzzWinnerId': buzzWinnerId,
       'showQuestionOnPhones': showQuestionOnPhones,
       'remote': remote,
@@ -307,6 +329,9 @@ abstract class RoomState
       if (lastElimination != null)
         'lastElimination': lastElimination?.toJsonForProtocol(),
       if (buzzerHolderId != null) 'buzzerHolderId': buzzerHolderId,
+      'secondChanceAvailable': secondChanceAvailable,
+      if (secondChanceWinnerId != null)
+        'secondChanceWinnerId': secondChanceWinnerId,
       if (buzzWinnerId != null) 'buzzWinnerId': buzzWinnerId,
       'showQuestionOnPhones': showQuestionOnPhones,
       'remote': remote,
@@ -345,6 +370,8 @@ class _RoomStateImpl extends RoomState {
     required List<_ijz1mobl.PlayerView> players,
     _i044r49r.EliminationEvent? lastElimination,
     int? buzzerHolderId,
+    bool? secondChanceAvailable,
+    int? secondChanceWinnerId,
     int? buzzWinnerId,
     bool? showQuestionOnPhones,
     bool? remote,
@@ -371,6 +398,8 @@ class _RoomStateImpl extends RoomState {
          players: players,
          lastElimination: lastElimination,
          buzzerHolderId: buzzerHolderId,
+         secondChanceAvailable: secondChanceAvailable,
+         secondChanceWinnerId: secondChanceWinnerId,
          buzzWinnerId: buzzWinnerId,
          showQuestionOnPhones: showQuestionOnPhones,
          remote: remote,
@@ -403,6 +432,8 @@ class _RoomStateImpl extends RoomState {
     List<_ijz1mobl.PlayerView>? players,
     Object? lastElimination = _Undefined,
     Object? buzzerHolderId = _Undefined,
+    bool? secondChanceAvailable,
+    Object? secondChanceWinnerId = _Undefined,
     Object? buzzWinnerId = _Undefined,
     bool? showQuestionOnPhones,
     bool? remote,
@@ -446,6 +477,11 @@ class _RoomStateImpl extends RoomState {
       buzzerHolderId: buzzerHolderId is int?
           ? buzzerHolderId
           : this.buzzerHolderId,
+      secondChanceAvailable:
+          secondChanceAvailable ?? this.secondChanceAvailable,
+      secondChanceWinnerId: secondChanceWinnerId is int?
+          ? secondChanceWinnerId
+          : this.secondChanceWinnerId,
       buzzWinnerId: buzzWinnerId is int? ? buzzWinnerId : this.buzzWinnerId,
       showQuestionOnPhones: showQuestionOnPhones ?? this.showQuestionOnPhones,
       remote: remote ?? this.remote,

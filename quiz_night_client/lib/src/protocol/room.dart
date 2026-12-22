@@ -47,6 +47,8 @@ abstract class Room
     int? lastCutRound,
     int? finalQuestionsPlayed,
     this.buzzerHolderId,
+    bool? secondChanceUsed,
+    this.secondChanceWinnerId,
     this.lastElimination,
     DateTime? createdAt,
     this.startedAt,
@@ -65,6 +67,7 @@ abstract class Room
        locked = locked ?? false,
        lastCutRound = lastCutRound ?? 0,
        finalQuestionsPlayed = finalQuestionsPlayed ?? 0,
+       secondChanceUsed = secondChanceUsed ?? false,
        createdAt = createdAt ?? DateTime.now(),
        lastActivityAt = lastActivityAt ?? DateTime.now();
 
@@ -95,6 +98,8 @@ abstract class Room
     int? lastCutRound,
     int? finalQuestionsPlayed,
     int? buzzerHolderId,
+    bool? secondChanceUsed,
+    int? secondChanceWinnerId,
     _i044r49r.EliminationEvent? lastElimination,
     DateTime? createdAt,
     DateTime? startedAt,
@@ -161,6 +166,12 @@ abstract class Room
       lastCutRound: jsonSerialization['lastCutRound'] as int?,
       finalQuestionsPlayed: jsonSerialization['finalQuestionsPlayed'] as int?,
       buzzerHolderId: jsonSerialization['buzzerHolderId'] as int?,
+      secondChanceUsed: jsonSerialization['secondChanceUsed'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(
+              jsonSerialization['secondChanceUsed'],
+            ),
+      secondChanceWinnerId: jsonSerialization['secondChanceWinnerId'] as int?,
       lastElimination: jsonSerialization['lastElimination'] == null
           ? null
           : _ibnz9izf.Protocol().deserialize<_i044r49r.EliminationEvent>(
@@ -252,6 +263,12 @@ abstract class Room
 
   int? buzzerHolderId;
 
+  /// The Second Chance question has been played; once per game.
+  bool secondChanceUsed;
+
+  /// The knocked-out player who won it and joined the finalists.
+  int? secondChanceWinnerId;
+
   _i044r49r.EliminationEvent? lastElimination;
 
   DateTime createdAt;
@@ -301,6 +318,8 @@ abstract class Room
     int? lastCutRound,
     int? finalQuestionsPlayed,
     int? buzzerHolderId,
+    bool? secondChanceUsed,
+    int? secondChanceWinnerId,
     _i044r49r.EliminationEvent? lastElimination,
     DateTime? createdAt,
     DateTime? startedAt,
@@ -341,6 +360,9 @@ abstract class Room
       'lastCutRound': lastCutRound,
       'finalQuestionsPlayed': finalQuestionsPlayed,
       if (buzzerHolderId != null) 'buzzerHolderId': buzzerHolderId,
+      'secondChanceUsed': secondChanceUsed,
+      if (secondChanceWinnerId != null)
+        'secondChanceWinnerId': secondChanceWinnerId,
       if (lastElimination != null) 'lastElimination': lastElimination?.toJson(),
       'createdAt': createdAt.toJson(),
       if (startedAt != null) 'startedAt': startedAt?.toJson(),
@@ -383,6 +405,9 @@ abstract class Room
       'lastCutRound': lastCutRound,
       'finalQuestionsPlayed': finalQuestionsPlayed,
       if (buzzerHolderId != null) 'buzzerHolderId': buzzerHolderId,
+      'secondChanceUsed': secondChanceUsed,
+      if (secondChanceWinnerId != null)
+        'secondChanceWinnerId': secondChanceWinnerId,
       if (lastElimination != null)
         'lastElimination': lastElimination?.toJsonForProtocol(),
       'createdAt': createdAt.toJson(),
@@ -430,6 +455,8 @@ class _RoomImpl extends Room {
     int? lastCutRound,
     int? finalQuestionsPlayed,
     int? buzzerHolderId,
+    bool? secondChanceUsed,
+    int? secondChanceWinnerId,
     _i044r49r.EliminationEvent? lastElimination,
     DateTime? createdAt,
     DateTime? startedAt,
@@ -464,6 +491,8 @@ class _RoomImpl extends Room {
          lastCutRound: lastCutRound,
          finalQuestionsPlayed: finalQuestionsPlayed,
          buzzerHolderId: buzzerHolderId,
+         secondChanceUsed: secondChanceUsed,
+         secondChanceWinnerId: secondChanceWinnerId,
          lastElimination: lastElimination,
          createdAt: createdAt,
          startedAt: startedAt,
@@ -504,6 +533,8 @@ class _RoomImpl extends Room {
     int? lastCutRound,
     int? finalQuestionsPlayed,
     Object? buzzerHolderId = _Undefined,
+    bool? secondChanceUsed,
+    Object? secondChanceWinnerId = _Undefined,
     Object? lastElimination = _Undefined,
     DateTime? createdAt,
     Object? startedAt = _Undefined,
@@ -549,6 +580,10 @@ class _RoomImpl extends Room {
       buzzerHolderId: buzzerHolderId is int?
           ? buzzerHolderId
           : this.buzzerHolderId,
+      secondChanceUsed: secondChanceUsed ?? this.secondChanceUsed,
+      secondChanceWinnerId: secondChanceWinnerId is int?
+          ? secondChanceWinnerId
+          : this.secondChanceWinnerId,
       lastElimination: lastElimination is _i044r49r.EliminationEvent?
           ? lastElimination
           : this.lastElimination?.copyWith(),

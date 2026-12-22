@@ -21,18 +21,20 @@ abstract class QuestionView
     required this.round,
     required this.indexInRound,
     required this.isFinal,
+    bool? isSecondChance,
     required this.text,
     required this.options,
     required this.timeLimitSeconds,
     this.correctIndex,
     this.answerCounts,
-  });
+  }) : isSecondChance = isSecondChance ?? false;
 
   factory QuestionView({
     required int id,
     required int round,
     required int indexInRound,
     required bool isFinal,
+    bool? isSecondChance,
     required String text,
     required List<String> options,
     required int timeLimitSeconds,
@@ -46,6 +48,11 @@ abstract class QuestionView
       round: jsonSerialization['round'] as int,
       indexInRound: jsonSerialization['indexInRound'] as int,
       isFinal: _isc.BoolJsonExtension.fromJson(jsonSerialization['isFinal']),
+      isSecondChance: jsonSerialization['isSecondChance'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(
+              jsonSerialization['isSecondChance'],
+            ),
       text: jsonSerialization['text'] as String,
       options: _ibnz9izf.Protocol().deserialize<List<String>>(
         jsonSerialization['options'],
@@ -68,6 +75,9 @@ abstract class QuestionView
 
   bool isFinal;
 
+  /// For knocked-out players only: the fastest right answer joins the final.
+  bool isSecondChance;
+
   String text;
 
   List<String> options;
@@ -87,6 +97,7 @@ abstract class QuestionView
     int? round,
     int? indexInRound,
     bool? isFinal,
+    bool? isSecondChance,
     String? text,
     List<String>? options,
     int? timeLimitSeconds,
@@ -101,6 +112,7 @@ abstract class QuestionView
       'round': round,
       'indexInRound': indexInRound,
       'isFinal': isFinal,
+      'isSecondChance': isSecondChance,
       'text': text,
       'options': options.toJson(),
       'timeLimitSeconds': timeLimitSeconds,
@@ -117,6 +129,7 @@ abstract class QuestionView
       'round': round,
       'indexInRound': indexInRound,
       'isFinal': isFinal,
+      'isSecondChance': isSecondChance,
       'text': text,
       'options': options.toJson(),
       'timeLimitSeconds': timeLimitSeconds,
@@ -139,6 +152,7 @@ class _QuestionViewImpl extends QuestionView {
     required int round,
     required int indexInRound,
     required bool isFinal,
+    bool? isSecondChance,
     required String text,
     required List<String> options,
     required int timeLimitSeconds,
@@ -149,6 +163,7 @@ class _QuestionViewImpl extends QuestionView {
          round: round,
          indexInRound: indexInRound,
          isFinal: isFinal,
+         isSecondChance: isSecondChance,
          text: text,
          options: options,
          timeLimitSeconds: timeLimitSeconds,
@@ -165,6 +180,7 @@ class _QuestionViewImpl extends QuestionView {
     int? round,
     int? indexInRound,
     bool? isFinal,
+    bool? isSecondChance,
     String? text,
     List<String>? options,
     int? timeLimitSeconds,
@@ -176,6 +192,7 @@ class _QuestionViewImpl extends QuestionView {
       round: round ?? this.round,
       indexInRound: indexInRound ?? this.indexInRound,
       isFinal: isFinal ?? this.isFinal,
+      isSecondChance: isSecondChance ?? this.isSecondChance,
       text: text ?? this.text,
       options: options ?? this.options.map((e0) => e0).toList(),
       timeLimitSeconds: timeLimitSeconds ?? this.timeLimitSeconds,

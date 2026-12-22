@@ -33,6 +33,10 @@ fields:
   lastCutRound: int, default=0
   finalQuestionsPlayed: int, default=0
   buzzerHolderId: int?
+  ### The Second Chance question has been played; once per game.
+  secondChanceUsed: bool, default=false
+  ### The knocked-out player who won it and joined the finalists.
+  secondChanceWinnerId: int?
   lastElimination: EliminationEvent?
   createdAt: DateTime, default=now
   ### When the host started the game; the 30-minute game clock runs from here.

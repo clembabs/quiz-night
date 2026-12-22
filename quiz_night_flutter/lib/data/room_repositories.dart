@@ -35,6 +35,9 @@ abstract interface class GameRepository {
   /// Runs the elimination cut. Safe to call twice.
   Future<void> endRound(Seat host);
 
+  /// Asks the knocked-out players one question for a place in the final.
+  Future<void> startSecondChance(Seat host);
+
   /// Rescues one eliminated player; once per game, before the final.
   Future<void> useWildcard(Seat host, int playerId);
 
@@ -144,6 +147,10 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
   @override
   Future<void> endRound(Seat host) =>
       _guard(() => _client.room.endRound(host.code, host.token));
+
+  @override
+  Future<void> startSecondChance(Seat host) =>
+      _guard(() => _client.room.startSecondChance(host.code, host.token));
 
   @override
   Future<void> useWildcard(Seat host, int playerId) => _guard(

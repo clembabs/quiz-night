@@ -56,7 +56,7 @@ class HostQuestion extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '${answeredCount(room)}/${activeCount(room)} answered',
+          '${answeredCount(room)}/${expectedAnswers(room)} answered',
           key: const Key('host.answered'),
           style: AppProjectorText.label.copyWith(
             fontSize: 32,

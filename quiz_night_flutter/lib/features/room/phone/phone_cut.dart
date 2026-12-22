@@ -549,9 +549,9 @@ class _Eliminated extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    "You're a spectator now. Keep answering for a shadow "
-                    'score (bragging rights only), and back the finalist '
-                    'you think will win.',
+                    "You're a spectator now, but stay close: before the final "
+                    'the host can run a Second Chance to win your way back. '
+                    'Until then, answers count for a shadow score.',
                     key: const Key('cut.spectatorHint'),
                     textAlign: TextAlign.center,
                     style: AppTextStyles.body.copyWith(
@@ -635,8 +635,6 @@ class BackFinalist extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<RoomCubit>();
-    final haptics = context.read<Haptics>();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       child: Column(
@@ -666,19 +664,39 @@ class BackFinalist extends StatelessWidget {
               ],
             ),
           ),
-          for (final f in finalistsByJoin(room)) ...[
-            _BackOption(
-              finalist: f,
-              backed: f.id == backedId,
-              onTap: () {
-                haptics.play(HapticToken.light);
-                cubit.backFinalist(f.id);
-              },
-            ),
-            const SizedBox(height: 10),
-          ],
+          BackOptions(room: room, backedId: backedId),
         ],
       ),
+    );
+  }
+}
+
+/// The finalists to tap, the backed one marked.
+class BackOptions extends StatelessWidget {
+  final RoomState room;
+  final int? backedId;
+
+  const BackOptions({super.key, required this.room, required this.backedId});
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<RoomCubit>();
+    final haptics = context.read<Haptics>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final f in finalistsByJoin(room)) ...[
+          _BackOption(
+            finalist: f,
+            backed: f.id == backedId,
+            onTap: () {
+              haptics.play(HapticToken.light);
+              cubit.backFinalist(f.id);
+            },
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
     );
   }
 }

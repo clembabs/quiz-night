@@ -21,6 +21,7 @@ room:
   - nextQuestion:
   - reveal:
   - endRound:
+  - startSecondChance:
   - useWildcard:
   - setLocked:
   - removePlayer:

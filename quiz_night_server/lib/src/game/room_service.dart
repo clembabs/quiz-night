@@ -418,6 +418,8 @@ class RoomService {
           lastCutRound: 0,
           finalQuestionsPlayed: 0,
           buzzerHolderId: null,
+          secondChanceUsed: false,
+          secondChanceWinnerId: null,
           lastElimination: null,
           startedAt: null,
           hostAwaySince: null,
@@ -483,6 +485,10 @@ class RoomService {
             transaction: tx,
           );
         }
+        return _startQuestion(session, tx, room, isFinal: true);
+      }
+      if (room.status == RoomStatus.reveal &&
+          (current?.isSecondChance ?? false)) {
         return _startQuestion(session, tx, room, isFinal: true);
       }
       if (room.status == RoomStatus.reveal) {
@@ -615,6 +621,59 @@ class RoomService {
     await _broadcast(session, roomId);
     // After the broadcast, so the reveal starts while the lines are written.
     await _writeExitLines(session, roomId);
+  }
+
+  /// Whether [p] plays the Second Chance: knocked out and still here. Late
+  /// joiners never played a round, so they can't win a place in the final.
+  static bool _playsSecondChance(Player p) =>
+      p.status == PlayerStatus.eliminated &&
+      (p.eliminatedInRound ?? 0) > 0 &&
+      p.leftAt == null;
+
+  /// The finalists are known, the final hasn't begun, and someone is waiting
+  /// for a way back.
+  static bool _secondChanceAvailable(Room room, List<Player> players) =>
+      room.status == RoomStatus.elimination &&
+      (room.lastElimination?.finalistsDecided ?? false) &&
+      !room.secondChanceUsed &&
+      room.finalQuestionsPlayed == 0 &&
+      players.any(_playsSecondChance);
+
+  /// Asks the knocked-out players one question: the fastest right answer joins
+  /// the finalists as an extra one. Once per game, before the final.
+  static Future<void> startSecondChance(
+    Session session,
+    String code,
+    String hostToken,
+  ) async {
+    final room = await session.db.transaction((tx) async {
+      final room = await _hostRoom(
+        session,
+        code,
+        hostToken,
+        tx: tx,
+        lock: true,
+      );
+      final players = await Player.db.find(
+        session,
+        where: (t) => t.roomId.equals(room.id!),
+        transaction: tx,
+      );
+      if (!_secondChanceAvailable(room, players)) {
+        throw _error(
+          QuizErrorCode.invalidState,
+          'Second Chance runs once, between the last cut and the final',
+        );
+      }
+      return _startQuestion(
+        session,
+        tx,
+        room.copyWith(secondChanceUsed: true),
+        isFinal: false,
+        isSecondChance: true,
+      );
+    });
+    await _afterQuestionStarted(session, room);
   }
 
   /// Rescues one eliminated player, once per game, before the final starts.
@@ -801,7 +860,7 @@ class RoomService {
     int choiceIndex,
   ) async {
     final now = DateTime.now().toUtc();
-    final (roomId, isShadow) = await session.db.transaction((tx) async {
+    final (roomId, isShadow, counts) = await session.db.transaction((tx) async {
       // Row lock serialises answers, so double taps can't answer twice.
       final player = await _playerByToken(
         session,
@@ -847,6 +906,27 @@ class RoomService {
       if (existing > 0) {
         throw _error(QuizErrorCode.alreadyAnswered, 'Already answered');
       }
+      if (question.isSecondChance) {
+        if (!_playsSecondChance(player)) {
+          throw _error(
+            QuizErrorCode.notAllowed,
+            'This one is for the knocked-out players',
+          );
+        }
+        // One place is at stake: no answer may slip in while the reveal is
+        // picking the winner. Locked only now, after the checks above, so it
+        // can't deadlock with the reveal updating the winner's row.
+        final locked = await Room.db.findById(
+          session,
+          room.id!,
+          transaction: tx,
+          lockMode: LockMode.forUpdate,
+        );
+        if (locked?.status != RoomStatus.question ||
+            locked?.currentQuestionId != questionId) {
+          throw _error(QuizErrorCode.tooLate, 'This question is closed');
+        }
+      }
 
       final isShadow = player.status != PlayerStatus.active;
       final correct = choiceIndex == question.correctIndex;
@@ -885,12 +965,12 @@ class RoomService {
               ),
         transaction: tx,
       );
-      return (room.id!, isShadow);
+      return (room.id!, isShadow, !isShadow || question.isSecondChance);
     });
 
-    // Reveal early once every active player has answered.
+    // Reveal early once everyone the question is for has answered.
     final revealed =
-        !isShadow && await _revealIfAllAnswered(session, roomId, questionId);
+        counts && await _revealIfAllAnswered(session, roomId, questionId);
     if (!revealed) await _broadcast(session, roomId);
     return AnswerResult(accepted: true, isShadow: isShadow);
   }
@@ -1162,6 +1242,7 @@ class RoomService {
     Transaction tx,
     Room room, {
     required bool isFinal,
+    bool isSecondChance = false,
   }) async {
     final used = await Question.db.find(
       session,
@@ -1189,6 +1270,8 @@ class RoomService {
 
     final indexInRound = isFinal
         ? room.finalQuestionsPlayed + 1
+        : isSecondChance
+        ? room.currentQuestionIndex
         : room.currentQuestionIndex + 1;
     final question = await Question.db.insertRow(
       session,
@@ -1196,8 +1279,9 @@ class RoomService {
         roomId: room.id!,
         orderIndex: used.length + 1,
         gameNumber: room.gameNumber,
-        round: isFinal ? 0 : room.currentRound,
+        round: isFinal || isSecondChance ? 0 : room.currentRound,
         isFinal: isFinal,
+        isSecondChance: isSecondChance,
         text: pick.text,
         options: pick.options,
         correctIndex: pick.correctIndex,
@@ -1289,7 +1373,10 @@ class RoomService {
         status: RoomStatus.reveal,
         buzzerHolderId: null,
       );
-      if (room.status == RoomStatus.question &&
+      final question = await _currentQuestion(session, room, tx: tx);
+      if (question?.isSecondChance ?? false) {
+        updated = await _applySecondChance(session, tx, updated, questionId);
+      } else if (room.status == RoomStatus.question &&
           room.eliminationRule == EliminationRule.suddenDeath) {
         updated = await _applySuddenDeath(session, tx, updated, questionId);
       }
@@ -1376,6 +1463,47 @@ class RoomService {
     );
   }
 
+  /// Sends the fastest right answer to the final, if there was one.
+  static Future<Room> _applySecondChance(
+    Session session,
+    Transaction tx,
+    Room room,
+    int questionId,
+  ) async {
+    final correct = await Answer.db.find(
+      session,
+      where: (t) => t.questionId.equals(questionId) & t.isCorrect.equals(true),
+      transaction: tx,
+    );
+    // Same millisecond: whoever's answer the server stored first.
+    correct.sort((a, b) {
+      final byTime = a.elapsedMs.compareTo(b.elapsedMs);
+      return byTime != 0 ? byTime : a.id!.compareTo(b.id!);
+    });
+    for (final answer in correct) {
+      final player = await Player.db.findById(
+        session,
+        answer.playerId,
+        transaction: tx,
+        lockMode: LockMode.forUpdate,
+      );
+      // Left, or rescued by the wildcard, since answering: the next one.
+      if (player == null || !_playsSecondChance(player)) continue;
+      await Player.db.updateRow(
+        session,
+        player.copyWith(
+          status: PlayerStatus.finalist,
+          eliminatedInRound: null,
+          backedPlayerId: null,
+          exitLine: null,
+        ),
+        transaction: tx,
+      );
+      return room.copyWith(secondChanceWinnerId: player.id);
+    }
+    return room;
+  }
+
   static Future<Room> _applySuddenDeath(
     Session session,
     Transaction tx,
@@ -1430,20 +1558,22 @@ class RoomService {
     int roomId,
     int questionId,
   ) async {
+    final question = await Question.db.findById(session, questionId);
+    final secondChance = question?.isSecondChance ?? false;
     // Players who left are not waited for.
-    final playing = await Player.db.find(
+    final here = await Player.db.find(
       session,
-      where: (t) =>
-          t.roomId.equals(roomId) &
-          t.status.equals(PlayerStatus.active) &
-          t.leftAt.equals(null),
+      where: (t) => t.roomId.equals(roomId) & t.leftAt.equals(null),
     );
+    final playing = secondChance
+        ? here.where(_playsSecondChance).toList()
+        : here.where((p) => p.status == PlayerStatus.active).toList();
     if (playing.isEmpty) return false;
     final answered = await Answer.db.count(
       session,
       where: (t) =>
           t.questionId.equals(questionId) &
-          t.isShadow.equals(false) &
+          t.isShadow.equals(secondChance) &
           t.playerId.inSet(playing.map((p) => p.id!).toSet()),
     );
     if (answered < playing.length) return false;
@@ -1488,7 +1618,9 @@ class RoomService {
     List<int>? counts;
     if (question != null && !open && !question.isFinal) {
       counts = List.filled(question.options.length, 0);
-      for (final a in answers.where((a) => !a.isShadow)) {
+      for (final a in answers.where(
+        (a) => a.isShadow == question.isSecondChance,
+      )) {
         counts[a.choiceIndex]++;
       }
     }
@@ -1549,6 +1681,7 @@ class RoomService {
                   ? room.finalQuestionsPlayed
                   : room.currentQuestionIndex,
               isFinal: question.isFinal,
+              isSecondChance: question.isSecondChance,
               text: question.text,
               options: question.options,
               timeLimitSeconds: question.timeLimitSeconds,
@@ -1561,6 +1694,8 @@ class RoomService {
       players: views,
       lastElimination: room.lastElimination,
       buzzerHolderId: room.buzzerHolderId,
+      secondChanceAvailable: _secondChanceAvailable(room, players),
+      secondChanceWinnerId: room.secondChanceWinnerId,
       buzzWinnerId: buzzWinnerId,
     );
   }
@@ -1576,6 +1711,7 @@ class RoomService {
     if (!inRound ||
         question == null ||
         question.isFinal ||
+        question.isSecondChance ||
         room.eliminationRule == EliminationRule.suddenDeath) {
       return null;
     }

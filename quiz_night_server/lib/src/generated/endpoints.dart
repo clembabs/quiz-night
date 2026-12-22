@@ -541,6 +541,31 @@ class Endpoints extends _is.EndpointDispatch {
                 params['hostToken'],
               ),
         ),
+        'startSecondChance': _is.MethodConnector(
+          name: 'startSecondChance',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'hostToken': _is.ParameterDescription(
+              name: 'hostToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _io7erjyw.RoomEndpoint)
+                  .startSecondChance(
+                    session,
+                    params['code'],
+                    params['hostToken'],
+                  ),
+        ),
         'useWildcard': _is.MethodConnector(
           name: 'useWildcard',
           params: {
