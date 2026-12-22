@@ -140,5 +140,65 @@ void main() {
         ),
       ],
     );
+
+    const teams = ['Kings', 'Queens'];
+    const teamRequired = AppFailure(
+      'Pick your team to join',
+      kind: FailureKind.teamRequired,
+      teams: teams,
+    );
+
+    blocTest<JoinCubit, JoinState>(
+      'when the room has teams then they are offered, not shown as an error, '
+      'and picking one joins',
+      setUp: () {
+        when(() => lobby.joinRoom('4821', 'Ada')).thenThrow(teamRequired);
+        when(
+          () => lobby.joinRoom('4821', 'Ada', team: 'Queens'),
+        ).thenAnswer((_) async => playerSeat);
+      },
+      build: () => JoinCubit(lobby, seats),
+      act: (c) async {
+        await c.join('4821', 'Ada');
+        await c.join('4821', 'Ada', team: 'Queens');
+      },
+      expect: () => [
+        const JoinState(submitting: true),
+        const JoinState(teams: teams),
+        const JoinState(submitting: true, teams: teams),
+        const JoinState(seat: playerSeat),
+      ],
+    );
+
+    blocTest<JoinCubit, JoinState>(
+      'when the nickname went while picking a team then the teams stay',
+      setUp: () =>
+          when(
+            () => lobby.joinRoom(any(), any(), team: any(named: 'team')),
+          ).thenThrow(
+            const AppFailure('Taken', kind: FailureKind.nicknameTaken),
+          ),
+      build: () => JoinCubit(lobby, seats),
+      seed: () => const JoinState(teams: teams),
+      act: (c) => c.join('4821', 'Ada', team: 'Kings'),
+      skip: 1,
+      expect: () => [
+        const JoinState(
+          error: 'Taken',
+          errorKind: JoinError.nicknameTaken,
+          teams: teams,
+        ),
+      ],
+    );
+
+    blocTest<JoinCubit, JoinState>(
+      'when the room code changes then the old teams go',
+      build: () => JoinCubit(lobby, seats),
+      seed: () => const JoinState(teams: teams),
+      act: (c) => c
+        ..codeChanged()
+        ..codeChanged(),
+      expect: () => [const JoinState()],
+    );
   });
 }

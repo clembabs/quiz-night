@@ -108,6 +108,9 @@ void main() {
 
       await t.tap(find.byKey(const Key('rule.suddenDeath')));
       verify(() => setup.setRule(EliminationRule.suddenDeath)).called(1);
+      await t.ensureVisible(
+        find.byKey(const Key('pick.Questions per round.8')),
+      );
       await t.tap(find.byKey(const Key('pick.Questions per round.8')));
       verify(() => setup.setQuestionsPerRound(8)).called(1);
       await t.tap(find.byKey(const Key('pick.Finalists.4')));
@@ -122,6 +125,23 @@ void main() {
       await t.ensureVisible(find.byKey(const Key('setup.where.remote')));
       await t.tap(find.byKey(const Key('setup.where.remote')));
       verify(() => setup.setRemote(true)).called(1);
+    });
+
+    testWidgets('when picking school vs school then the typed teams reach the '
+        'cubit', (t) async {
+      await pumpSetup(t);
+      expect(find.byKey(const Key('setup.teams.names')), findsNothing);
+      await t.tap(find.byKey(const Key('setup.teams.on')));
+      verify(() => setup.setTeamMode(true)).called(1);
+
+      when(() => setup.state).thenReturn(const HostSetupState(teamMode: true));
+      await t.pumpWidget(const SizedBox());
+      await pumpSetup(t);
+      await t.enterText(
+        find.byKey(const Key('setup.teams.names')),
+        'Kings\nQueens',
+      );
+      verify(() => setup.setTeamsText('Kings\nQueens')).called(1);
     });
 
     testWidgets('when creating then the cubit creates the room', (t) async {

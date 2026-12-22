@@ -51,7 +51,70 @@ void main() {
           player(i, 'Player number $i', score: 9000 - i * 250, status: status),
       ];
 
+  // Eight teams with long names, the most a room can have.
+  final teams = [for (var i = 1; i <= 8; i++) 'Government College No $i'];
+
+  /// [n] players spread over the teams, the last [cutPlayers] of them out.
+  RoomState teamRoom(
+    int n, {
+    int cutPlayers = 0,
+    PlayerStatus status = PlayerStatus.active,
+    RoomStatus phase = RoomStatus.reveal,
+  }) => roomState(
+    code: '4821',
+    status: phase,
+    round: 1,
+    question: question(revealed: true),
+    players: [
+      for (final (i, p) in crowd(n, status: status).indexed)
+        p.copyWith(
+          team: teams[i % teams.length],
+          status: i >= n - cutPlayers ? out : status,
+          eliminatedInRound: i >= n - cutPlayers ? 1 : null,
+        ),
+    ],
+    lastElimination: cut(
+      out: [for (var id = n; id > n - cutPlayers; id--) id],
+      survivors: n - cutPlayers,
+      finalists: status == f,
+    ),
+  ).copyWith(teams: teams);
+
   final screens = <String, Widget Function()>{
+    'teams-lobby': () => HostLobby(
+      room: teamRoom(20, phase: RoomStatus.lobby),
+      appUrl: Uri.parse('https://quiz-night.serverpod.space/'),
+    ),
+    'teams-standings': () => HostStandings(
+      room: teamRoom(20).copyWith(projectedSurvivors: 14),
+    ),
+    'teams-cut': () => HostCut(
+      room: teamRoom(20, cutPlayers: 6, phase: RoomStatus.elimination),
+      createSequence: (total) => RevealSequenceCubit(total: total)..skip(),
+    ),
+    'teams-finalists': () => HostCut(
+      room: teamRoom(
+        9,
+        cutPlayers: 5,
+        status: f,
+        phase: RoomStatus.elimination,
+      ).copyWith(secondChanceAvailable: true),
+      createSequence: (total) => RevealSequenceCubit(total: total)..skip(),
+    ),
+    'teams-podium': () => HostPodium(
+      room: teamRoom(
+        9,
+        cutPlayers: 6,
+        status: f,
+        phase: RoomStatus.finished,
+      ),
+    ),
+    'teams-podium-time-up': () => HostPodium(
+      room: teamRoom(
+        20,
+        phase: RoomStatus.finished,
+      ).copyWith(endReason: RoomEndReason.timeUp),
+    ),
     'lobby': () => HostLobby(
       room: roomState(code: '4821', players: crowd(9)),
       appUrl: Uri.parse('https://quiz-night.serverpod.space/'),
@@ -259,7 +322,9 @@ void main() {
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       final cubit = HostSetupCubit(MockLobbyRepository(), MockSeatRepository())
-        ..setRule(EliminationRule.autoScaled);
+        ..setRule(EliminationRule.autoScaled)
+        ..setTeamMode(true)
+        ..setTeamsText(teams.join('\n'));
       addTearDown(cubit.close);
       // A long AI pack in the preview: the heaviest version of the screen.
       final questions = MockQuestionsRepository();

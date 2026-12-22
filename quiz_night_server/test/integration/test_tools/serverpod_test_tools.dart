@@ -571,8 +571,9 @@ class _RoomEndpoint {
   _ida.Future<_iyz3flam.JoinResult> joinRoom(
     _ist.TestSessionBuilder sessionBuilder,
     String code,
-    String nickname,
-  ) async {
+    String nickname, {
+    String? team,
+  }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
@@ -587,6 +588,7 @@ class _RoomEndpoint {
           parameters: _ist.testObjectToJson({
             'code': code,
             'nickname': nickname,
+            'team': team,
           }),
           serializationManager: _serializationManager,
         );

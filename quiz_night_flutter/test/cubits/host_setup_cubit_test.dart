@@ -138,5 +138,35 @@ void main() {
       );
       c.close();
     });
+
+    test('when teams are typed then blanks and repeats are dropped, and solo '
+        'sends none', () {
+      final c = HostSetupCubit(lobby, seats)
+        ..setTeamsText(' Kings \n\nQueens, kings\n');
+      expect(c.state.toConfig().teams, isNull);
+      c.setTeamMode(true);
+      expect(c.state.toConfig().teams, ['Kings', 'Queens']);
+      expect(c.summary[1].title, 'School vs school');
+      expect(c.summary[1].detail, contains('Kings, Queens'));
+      c.close();
+    });
+
+    for (final (why, text, says) in [
+      ('one team', 'Kings', 'at least 2'),
+      ('nine teams', [for (var i = 0; i < 9; i++) 'T$i'].join('\n'), 'up to 8'),
+      ('a long name', 'Kings\n${'Q' * 25}', 'too long'),
+    ]) {
+      test('when there is $why then it says what to fix without calling the '
+          'server', () async {
+        final c = HostSetupCubit(lobby, seats)
+          ..setTeamMode(true)
+          ..setTeamsText(text);
+        await c.create();
+        expect(c.state.error, contains(says));
+        expect(c.state.teamsText, text);
+        verifyNever(() => lobby.createRoom(any()));
+        c.close();
+      });
+    }
   });
 }
