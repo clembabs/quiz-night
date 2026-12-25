@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quiz_night_client/quiz_night_client.dart';
@@ -6,6 +8,7 @@ import '../../data/app_failure.dart';
 import '../../data/room_repositories.dart';
 import '../../data/seat.dart';
 import '../../data/seat_repository.dart';
+import 'team_sets.dart';
 
 /// Allowed ranges for the host's settings.
 abstract final class HostSetupLimits {
@@ -13,13 +16,13 @@ abstract final class HostSetupLimits {
   static const questionsChoices = [3, 5, 8, 10];
   static const finalistChoices = [2, 3, 4];
   static const secondsChoices = [15, 20, 30];
+  static const teamChoices = [2, 3, 4, 6, 8];
 
   static const questionsPerRound = (min: 1, max: 10);
   static const finalists = (min: 2, max: 5);
   static const rounds = (min: 1, max: 6);
   static const seconds = (min: 10, max: 60, step: 5);
   static const teams = (min: 2, max: 8);
-  static const teamNameLength = 24;
 }
 
 class HostSetupState extends Equatable {
@@ -38,11 +41,13 @@ class HostSetupState extends Equatable {
   /// No new players once the host presses Start.
   final bool lockOnStart;
 
-  /// School vs school: players pick one of [teams] when joining.
+  /// Players pick one of [teams] when joining.
   final bool teamMode;
+  final int teamCount;
 
-  /// The team names as typed, one per line.
-  final String teamsText;
+  /// The dealt set of names; the first [teamCount] are in the game, so
+  /// changing the count keeps the names already shown.
+  final List<String> teamNames;
   final bool submitting;
   final String? error;
 
@@ -59,7 +64,8 @@ class HostSetupState extends Equatable {
     this.remote = false,
     this.lockOnStart = false,
     this.teamMode = false,
-    this.teamsText = '',
+    this.teamCount = 3,
+    this.teamNames = const [],
     this.submitting = false,
     this.error,
     this.seat,
@@ -75,7 +81,8 @@ class HostSetupState extends Equatable {
     bool? remote,
     bool? lockOnStart,
     bool? teamMode,
-    String? teamsText,
+    int? teamCount,
+    List<String>? teamNames,
   }) => HostSetupState(
     rule: rule ?? this.rule,
     questionsPerRound: questionsPerRound ?? this.questionsPerRound,
@@ -86,7 +93,8 @@ class HostSetupState extends Equatable {
     remote: remote ?? this.remote,
     lockOnStart: lockOnStart ?? this.lockOnStart,
     teamMode: teamMode ?? this.teamMode,
-    teamsText: teamsText ?? this.teamsText,
+    teamCount: teamCount ?? this.teamCount,
+    teamNames: teamNames ?? this.teamNames,
   );
 
   HostSetupState withStatus({
@@ -103,37 +111,14 @@ class HostSetupState extends Equatable {
     remote: remote,
     lockOnStart: lockOnStart,
     teamMode: teamMode,
-    teamsText: teamsText,
+    teamCount: teamCount,
+    teamNames: teamNames,
     submitting: submitting,
     error: error,
     seat: seat,
   );
 
-  /// The names typed so far: one per line (or comma), repeats dropped.
-  List<String> get teams {
-    final seen = <String>{};
-    return [
-      for (final raw in teamsText.split(RegExp(r'[\n,]')))
-        if (raw.trim() case final name
-            when name.isNotEmpty && seen.add(name.toLowerCase()))
-          name,
-    ];
-  }
-
-  /// What to fix about the teams before the room can be created, if anything.
-  String? get teamsProblem {
-    if (!teamMode) return null;
-    const l = HostSetupLimits.teams;
-    if (teams.length < l.min) {
-      return 'Type at least ${l.min} team names, one per line';
-    }
-    if (teams.length > l.max) return 'Use up to ${l.max} teams';
-    const longest = HostSetupLimits.teamNameLength;
-    final long = teams.where((t) => t.length > longest).firstOrNull;
-    return long == null
-        ? null
-        : '"$long" is too long: use up to $longest characters';
-  }
+  List<String> get teams => teamNames.take(teamCount).toList();
 
   RoomConfig toConfig({PackDraft? pack}) => RoomConfig(
     packId: pack?.packId,
@@ -160,7 +145,8 @@ class HostSetupState extends Equatable {
     remote,
     lockOnStart,
     teamMode,
-    teamsText,
+    teamCount,
+    teamNames,
     submitting,
     error,
     seat,
@@ -181,8 +167,11 @@ class SummaryItem extends Equatable {
 class HostSetupCubit extends Cubit<HostSetupState> {
   final LobbyRepository _lobby;
   final SeatRepository _seats;
+  final Random _random;
 
-  HostSetupCubit(this._lobby, this._seats) : super(const HostSetupState());
+  HostSetupCubit(this._lobby, this._seats, {Random? random})
+    : _random = random ?? Random(),
+      super(const HostSetupState());
 
   void setRule(EliminationRule rule) => emit(state.copyWith(rule: rule));
 
@@ -213,9 +202,25 @@ class HostSetupCubit extends Cubit<HostSetupState> {
 
   void setLockOnStart(bool lock) => emit(state.copyWith(lockOnStart: lock));
 
-  void setTeamMode(bool on) => emit(state.copyWith(teamMode: on));
+  /// Turning teams on deals the first set of names.
+  void setTeamMode(bool on) => emit(
+    state.copyWith(
+      teamMode: on,
+      teamNames: on && state.teamNames.isEmpty ? TeamSets.deal(_random) : null,
+    ),
+  );
 
-  void setTeamsText(String text) => emit(state.copyWith(teamsText: text));
+  void setTeamCount(int v) {
+    final l = HostSetupLimits.teams;
+    emit(state.copyWith(teamCount: v.clamp(l.min, l.max)));
+  }
+
+  /// Swaps the names for a different set.
+  void shuffleTeams() => emit(
+    state.copyWith(
+      teamNames: TeamSets.deal(_random, current: state.teamNames),
+    ),
+  );
 
   /// What each choice means for the game, for the summary panel.
   List<SummaryItem> get summary {
@@ -235,11 +240,9 @@ class HostSetupCubit extends Cubit<HostSetupState> {
             ),
       if (s.teamMode)
         SummaryItem(
-          'School vs school',
-          s.teams.isEmpty
-              ? 'Type the teams and players pick theirs when they join.'
-              : '${s.teams.join(', ')}. The team with the most players '
-                    'still in leads; average points break a tie.',
+          '${s.teamCount} teams',
+          '${s.teams.join(', ')}. The team with the most players still in '
+              'leads; average points break a tie.',
         ),
       switch (s.rule) {
         EliminationRule.bottomPercent => const SummaryItem(
@@ -297,12 +300,6 @@ class HostSetupCubit extends Cubit<HostSetupState> {
   /// Creates the room, playing [pack] (AI questions) when given.
   Future<void> create({PackDraft? pack}) async {
     if (state.submitting) return;
-    if (state.teamsProblem case final problem?) {
-      // Cleared first, so asking twice says it twice.
-      emit(state.withStatus());
-      emit(state.withStatus(error: problem));
-      return;
-    }
     emit(state.withStatus(submitting: true));
     try {
       final seat = await _lobby.createRoom(state.toConfig(pack: pack));

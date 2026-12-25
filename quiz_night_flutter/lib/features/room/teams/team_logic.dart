@@ -88,7 +88,7 @@ bool _finalistsKnown(RoomState room) =>
 String stillInLabel(RoomState room, int count) =>
     _finalistsKnown(room) ? '$count in the final' : '$count still in';
 
-/// "Kings College: 3 still in · 1st of 4 teams"; null without teams.
+/// "Lions: 3 still in · 1st of 4 teams"; null without teams.
 String? teamLineFor(RoomState room, PlayerView? me) {
   final standings = teamStandings(room);
   final mine = standings.where((t) => t.name == me?.team).firstOrNull;

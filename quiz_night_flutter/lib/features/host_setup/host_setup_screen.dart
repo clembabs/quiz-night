@@ -327,9 +327,9 @@ class _Form extends StatelessWidget {
         _Section(
           title: 'Who plays?',
           subtitle: state.teamMode
-              ? 'Players pick their school, class or department when they '
-                    'join. They are still knocked out one by one; the team '
-                    'with the most players left leads.'
+              ? 'Players pick a team when they join. They are still knocked '
+                    'out one by one; the team with the most players left '
+                    'leads.'
               : 'Everyone plays for themselves.',
           child: _TeamsSection(state: state),
         ),
@@ -434,7 +434,7 @@ class _Form extends StatelessWidget {
   }
 }
 
-/// Solo or school vs school, and the team names.
+/// Solo or teams, how many, and the names they were dealt.
 class _TeamsSection extends StatelessWidget {
   final HostSetupState state;
 
@@ -459,8 +459,8 @@ class _TeamsSection extends StatelessWidget {
             ),
             _Choice(
               key: const Key('setup.teams.on'),
-              text: 'School vs school',
-              width: 210,
+              text: 'Teams',
+              width: 170,
               selected: state.teamMode,
               onTap: () => cubit.setTeamMode(true),
             ),
@@ -468,23 +468,38 @@ class _TeamsSection extends StatelessWidget {
         ),
         if (state.teamMode) ...[
           const SizedBox(height: 20),
-          _Label(
-            'Teams, one per line (${state.teams.length} of '
-            '${HostSetupLimits.teams.max})',
+          _Picker(
+            label: 'How many teams',
+            values: HostSetupLimits.teamChoices,
+            selected: state.teamCount,
+            onPick: cubit.setTeamCount,
           ),
+          const SizedBox(height: 20),
+          const _Label('Team names'),
           const SizedBox(height: 10),
-          TextFormField(
+          // One text each, so a two-word name never splits across lines.
+          Wrap(
             key: const Key('setup.teams.names'),
-            initialValue: state.teamsText,
-            minLines: 3,
-            maxLines: 8,
-            keyboardType: TextInputType.multiline,
-            textCapitalization: TextCapitalization.words,
-            style: AppTextStyles.input,
-            decoration: const InputDecoration(
-              hintText: 'Kings College\nQueens College',
+            spacing: 20,
+            runSpacing: 6,
+            children: [
+              for (final name in state.teams)
+                Text(
+                  name,
+                  style: AppWebText.stepTitle.copyWith(color: AppColors.gold),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _Choice(
+              key: const Key('setup.teams.shuffle'),
+              text: 'Shuffle names',
+              width: 190,
+              selected: false,
+              onTap: cubit.shuffleTeams,
             ),
-            onChanged: cubit.setTeamsText,
           ),
         ],
       ],

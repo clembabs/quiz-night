@@ -130,7 +130,7 @@ abstract class RoomConfig
   /// Lock the room to new players as soon as the game starts.
   bool lockOnStart;
 
-  /// School vs school: 2-8 team names to pick from when joining; null = off.
+  /// Team game: 2-8 team names to pick from when joining; null = off.
   List<String>? teams;
 
   /// An AI-written pack to play, from generatePack; with its token.

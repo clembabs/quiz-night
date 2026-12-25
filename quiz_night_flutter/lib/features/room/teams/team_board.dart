@@ -96,7 +96,7 @@ class _TeamTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // School names run long: smaller beats cut off.
+                // Long names: smaller beats cut off.
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
