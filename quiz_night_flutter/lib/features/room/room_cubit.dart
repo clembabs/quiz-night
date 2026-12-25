@@ -403,9 +403,7 @@ class RoomCubit extends Cubit<RoomViewState> {
     // players get the 30-second countdown instead).
     try {
       if (state.seat.isHost) {
-        if (state.room?.status != RoomStatus.finished) {
-          await _game.endGame(state.seat);
-        }
+        await _game.endGame(state.seat);
       } else {
         await _game.leaveRoom(state.seat);
       }

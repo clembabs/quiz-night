@@ -12,7 +12,8 @@ abstract interface class LobbyRepository {
   /// with [FailureKind.teamRequired] until [team] is one of them.
   Future<Seat> joinRoom(String code, String nickname, {String? team});
 
-  /// Whether a saved seat is in an unfinished game; offline counts as live.
+  /// Whether a saved seat still has a game: running, or finished and open to
+  /// Play again. Offline counts as live.
   Future<bool> isSeatLive(Seat seat);
 }
 
@@ -22,7 +23,8 @@ abstract interface class GameRepository {
   /// [hostToken], the server also counts the host as present while it's open.
   Stream<RoomState> watchRoom(String code, {String? hostToken});
 
-  /// The host tapped Stop hosting: the game ends for everyone.
+  /// The host tapped Stop hosting: the game ends for everyone. Once it is
+  /// finished, this only tells players the host is gone.
   Future<void> endGame(Seat host);
 
   // Host actions; [host] must be the host's seat.
@@ -111,7 +113,8 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
           .watchRoom(seat.code)
           .first
           .timeout(seatCheckTimeout);
-      return snapshot.status != RoomStatus.finished;
+      // Closed before its first round: nothing to play again.
+      return snapshot.status != RoomStatus.finished || snapshot.round > 0;
     } on QuizException {
       // Room gone or token unknown: the seat is dead.
       return false;

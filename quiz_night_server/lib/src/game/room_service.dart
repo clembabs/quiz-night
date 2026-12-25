@@ -336,6 +336,7 @@ class RoomService {
   }
 
   /// The host tapped Stop hosting: no one is coming back, so end it now.
+  /// A finished game keeps its result; players just see the host is gone.
   static Future<void> endGame(
     Session session,
     String code,
@@ -349,11 +350,16 @@ class RoomService {
         tx: tx,
         lock: true,
       );
-      if (room.status == RoomStatus.finished) return null;
-      await Room.db.updateRow(session, _ended(room), transaction: tx);
-      return room.id;
+      await Room.db.updateRow(
+        session,
+        room.status == RoomStatus.finished
+            ? room.copyWith(hostAwaySince: DateTime.now().toUtc())
+            : _ended(room),
+        transaction: tx,
+      );
+      return room.id!;
     });
-    if (roomId != null) await _broadcast(session, roomId);
+    await _broadcast(session, roomId);
   }
 
   /// [room] finished because its host left; scores stay for the results.
@@ -411,6 +417,17 @@ class RoomService {
                 backedPlayerId: null,
                 exitLine: null,
               ),
+          ],
+          // Not leftAt: someone may be leaving at this very moment.
+          columns: (t) => [
+            t.score,
+            t.shadowScore,
+            t.finalScore,
+            t.totalCorrectAnswerMs,
+            t.status,
+            t.eliminatedInRound,
+            t.backedPlayerId,
+            t.exitLine,
           ],
           transaction: tx,
         );
@@ -1682,9 +1699,8 @@ class RoomService {
           ? null
           : room.startedAt?.add(sessionLength),
       endReason: room.endReason,
-      hostAwayUntil: room.status == RoomStatus.finished
-          ? null
-          : room.hostAwaySince?.add(hostGrace),
+      // Also once finished: phones stop promising another game.
+      hostAwayUntil: room.hostAwaySince?.add(hostGrace),
       showQuestionOnPhones: room.showQuestionOnPhones,
       remote: room.remote,
       projectedSurvivors: _projectedSurvivors(room, question, players),
@@ -1807,18 +1823,15 @@ class RoomService {
     await _broadcast(session, roomId);
   }
 
-  /// The host's last screen closed: start the countdown. Returns its start.
+  /// The host's last screen closed: start the countdown. Returns its start,
+  /// or null when there is nothing to end (a finished game is only marked).
   static Future<DateTime?> hostDisconnected(
     Session session,
     int roomId, {
     DateTime? now,
   }) async {
     final room = await Room.db.findById(session, roomId);
-    if (room == null ||
-        room.status == RoomStatus.finished ||
-        room.hostAwaySince != null) {
-      return null;
-    }
+    if (room == null || room.hostAwaySince != null) return null;
     final since = now ?? DateTime.now().toUtc();
     await Room.db.updateRow(
       session,
@@ -1826,7 +1839,7 @@ class RoomService {
       columns: (t) => [t.hostAwaySince],
     );
     await _broadcast(session, roomId);
-    return since;
+    return room.status == RoomStatus.finished ? null : since;
   }
 
   /// Ends the game if the host who left at [since] hasn't come back within

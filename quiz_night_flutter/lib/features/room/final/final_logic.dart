@@ -43,6 +43,7 @@ bool closedBeforeStart(RoomState room) =>
 
 /// Nobody is left at the big screen to start another game.
 bool hostGoneAtEnd(RoomState room) =>
+    room.hostAwayUntil != null ||
     room.endReason == RoomEndReason.hostLeft ||
     room.endReason == RoomEndReason.inactive;
 
