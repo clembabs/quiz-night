@@ -324,7 +324,7 @@ void main() {
       final cubit = HostSetupCubit(MockLobbyRepository(), MockSeatRepository())
         ..setRule(EliminationRule.autoScaled)
         ..setTeamMode(true)
-        ..setTeamsText(teams.join('\n'));
+        ..setTeamCount(8);
       addTearDown(cubit.close);
       // A long AI pack in the preview: the heaviest version of the screen.
       final questions = MockQuestionsRepository();

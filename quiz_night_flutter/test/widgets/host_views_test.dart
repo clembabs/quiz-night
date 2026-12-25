@@ -127,21 +127,29 @@ void main() {
       verify(() => setup.setRemote(true)).called(1);
     });
 
-    testWidgets('when picking school vs school then the typed teams reach the '
+    testWidgets('when picking teams then the count and shuffle reach the '
         'cubit', (t) async {
       await pumpSetup(t);
       expect(find.byKey(const Key('setup.teams.names')), findsNothing);
       await t.tap(find.byKey(const Key('setup.teams.on')));
       verify(() => setup.setTeamMode(true)).called(1);
 
-      when(() => setup.state).thenReturn(const HostSetupState(teamMode: true));
+      when(() => setup.state).thenReturn(
+        const HostSetupState(
+          teamMode: true,
+          teamNames: ['Lions', 'Sharks', 'Wolves', 'Eagles'],
+        ),
+      );
       await t.pumpWidget(const SizedBox());
       await pumpSetup(t);
-      await t.enterText(
-        find.byKey(const Key('setup.teams.names')),
-        'Kings\nQueens',
-      );
-      verify(() => setup.setTeamsText('Kings\nQueens')).called(1);
+      for (final name in ['Lions', 'Sharks', 'Wolves']) {
+        expect(find.text(name), findsOneWidget);
+      }
+      expect(find.text('Eagles'), findsNothing);
+      await t.tap(find.byKey(const Key('pick.How many teams.4')));
+      verify(() => setup.setTeamCount(4)).called(1);
+      await t.tap(find.byKey(const Key('setup.teams.shuffle')));
+      verify(() => setup.shuffleTeams()).called(1);
     });
 
     testWidgets('when creating then the cubit creates the room', (t) async {
