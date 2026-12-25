@@ -19,6 +19,7 @@ import '../cut_reveal/reveal_sequence_cubit.dart';
 import '../final/final_logic.dart';
 import '../room_cubit.dart';
 import '../round/host_step_button.dart';
+import '../teams/team_board.dart';
 import '../../../widgets/layout/app_scroll.dart';
 
 /// The projector cut as a show: face-down cards flip to names stamped OUT.
@@ -92,20 +93,65 @@ class HostCut extends StatelessWidget {
                     style: AppProjectorText.caption,
                   ),
               ],
+              // The team table comes after the last name, so it gives
+              // nothing away. Beside the button when it can be: the cards
+              // need the height.
+              if (seq.isDone && (portrait || showDesks))
+                TeamBoard(room: room, padding: const EdgeInsets.only(top: 24)),
               const SizedBox(height: 24),
-              Align(
-                alignment: Alignment.centerRight,
-                child: seq.isDone
-                    ? HostStepButton(room: room)
-                    : HostTextButton(
-                        label: 'Skip',
-                        onPressed: context.read<RevealSequenceCubit>().skip,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (seq.isDone && !portrait && !showDesks)
+                    Expanded(
+                      child: TeamBoard(
+                        room: room,
+                        padding: const EdgeInsets.only(right: 32),
                       ),
+                    ),
+                  if (!seq.isDone)
+                    HostTextButton(
+                      label: 'Skip',
+                      onPressed: context.read<RevealSequenceCubit>().skip,
+                    )
+                  else if (room.secondChanceAvailable)
+                    const Flexible(child: _SecondChanceChoice())
+                  else
+                    HostStepButton(room: room),
+                ],
               ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// Before the final: let the knocked-out players fight for a place, or not.
+class _SecondChanceChoice extends StatelessWidget {
+  const _SecondChanceChoice();
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<RoomCubit>();
+    return Wrap(
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 24,
+      runSpacing: 16,
+      children: [
+        HostTextButton(
+          label: 'Skip to the final',
+          onPressed: cubit.nextQuestion,
+        ),
+        HostButton(
+          label: 'Second Chance',
+          buttonKey: const Key('host.secondChance'),
+          height: 96,
+          onPressed: cubit.startSecondChance,
+        ),
+      ],
     );
   }
 }

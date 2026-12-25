@@ -39,11 +39,24 @@ Future<void> main(List<String> args) async {
 
   final client = Client(server);
   final bots = <_Bot>[];
+  // Filled when the room asks for a team; bots spread across them.
+  var teams = const <String>[];
+
+  Future<JoinResult> join(String name) async {
+    String? pick() => teams.isEmpty ? null : teams[bots.length % teams.length];
+    try {
+      return await client.room.joinRoom(code, name, team: pick());
+    } on QuizException catch (e) {
+      if (e.code != QuizErrorCode.teamRequired) rethrow;
+      teams = e.teams ?? const [];
+      return client.room.joinRoom(code, name, team: pick());
+    }
+  }
 
   for (final name in botNames) {
     if (bots.length == count) break;
     try {
-      final joined = await client.room.joinRoom(code, name);
+      final joined = await join(name);
       bots.add(_Bot(name, joined, BotBrain(joined.playerId)));
       stdout.writeln('✓ $name joined');
     } on QuizException catch (e) {

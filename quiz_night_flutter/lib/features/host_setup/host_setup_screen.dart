@@ -325,6 +325,16 @@ class _Form extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         _Section(
+          title: 'Who plays?',
+          subtitle: state.teamMode
+              ? 'Players pick a team when they join. They are still knocked '
+                    'out one by one; the team with the most players left '
+                    'leads.'
+              : 'Everyone plays for themselves.',
+          child: _TeamsSection(state: state),
+        ),
+        const SizedBox(height: 20),
+        _Section(
           title: 'Elimination rule',
           child: LayoutBuilder(
             builder: (context, box) {
@@ -419,6 +429,79 @@ class _Form extends StatelessWidget {
               'leave it empty for the built-in general knowledge.',
           child: _TopicSection(config: state.toConfig()),
         ),
+      ],
+    );
+  }
+}
+
+/// Solo or teams, how many, and the names they were dealt.
+class _TeamsSection extends StatelessWidget {
+  final HostSetupState state;
+
+  const _TeamsSection({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<HostSetupCubit>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _Choice(
+              key: const Key('setup.teams.off'),
+              text: 'Solo',
+              width: 170,
+              selected: !state.teamMode,
+              onTap: () => cubit.setTeamMode(false),
+            ),
+            _Choice(
+              key: const Key('setup.teams.on'),
+              text: 'Teams',
+              width: 170,
+              selected: state.teamMode,
+              onTap: () => cubit.setTeamMode(true),
+            ),
+          ],
+        ),
+        if (state.teamMode) ...[
+          const SizedBox(height: 20),
+          _Picker(
+            label: 'How many teams',
+            values: HostSetupLimits.teamChoices,
+            selected: state.teamCount,
+            onPick: cubit.setTeamCount,
+          ),
+          const SizedBox(height: 20),
+          const _Label('Team names'),
+          const SizedBox(height: 10),
+          // One text each, so a two-word name never splits across lines.
+          Wrap(
+            key: const Key('setup.teams.names'),
+            spacing: 20,
+            runSpacing: 6,
+            children: [
+              for (final name in state.teams)
+                Text(
+                  name,
+                  style: AppWebText.stepTitle.copyWith(color: AppColors.gold),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _Choice(
+              key: const Key('setup.teams.shuffle'),
+              text: 'Shuffle names',
+              width: 190,
+              selected: false,
+              onTap: cubit.shuffleTeams,
+            ),
+          ),
+        ],
       ],
     );
   }

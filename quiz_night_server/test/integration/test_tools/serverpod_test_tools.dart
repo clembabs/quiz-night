@@ -571,8 +571,9 @@ class _RoomEndpoint {
   _ida.Future<_iyz3flam.JoinResult> joinRoom(
     _ist.TestSessionBuilder sessionBuilder,
     String code,
-    String nickname,
-  ) async {
+    String nickname, {
+    String? team,
+  }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
@@ -587,6 +588,7 @@ class _RoomEndpoint {
           parameters: _ist.testObjectToJson({
             'code': code,
             'nickname': nickname,
+            'team': team,
           }),
           serializationManager: _serializationManager,
         );
@@ -689,6 +691,41 @@ class _RoomEndpoint {
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'room',
           methodName: 'endGame',
+          parameters: _ist.testObjectToJson({
+            'code': code,
+            'hostToken': hostToken,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> playAgain(
+    _ist.TestSessionBuilder sessionBuilder,
+    String code,
+    String hostToken,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'room',
+            method: 'playAgain',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'room',
+          methodName: 'playAgain',
           parameters: _ist.testObjectToJson({
             'code': code,
             'hostToken': hostToken,
@@ -829,6 +866,41 @@ class _RoomEndpoint {
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'room',
           methodName: 'endRound',
+          parameters: _ist.testObjectToJson({
+            'code': code,
+            'hostToken': hostToken,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> startSecondChance(
+    _ist.TestSessionBuilder sessionBuilder,
+    String code,
+    String hostToken,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'room',
+            method: 'startSecondChance',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'room',
+          methodName: 'startSecondChance',
           parameters: _ist.testObjectToJson({
             'code': code,
             'hostToken': hostToken,

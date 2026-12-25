@@ -49,6 +49,19 @@ void main() {
       expect(brain().movesFor(spectator).single, isA<AnswerMove>());
     });
 
+    test('when it is the Second Chance then only a knocked-out bot '
+        'answers', () {
+      RoomState as(PlayerStatus status, int? round) => asked.copyWith(
+        players: [
+          player(1, 'Ada', status: status, eliminatedInRound: round),
+        ],
+        question: question().copyWith(isSecondChance: true),
+      );
+      expect(brain().movesFor(as(out, 1)).single, isA<AnswerMove>());
+      expect(brain().movesFor(as(out, 0)), isEmpty);
+      expect(brain().movesFor(as(f, null)), isEmpty);
+    });
+
     test('when the reveal arrives first then the answer is dropped', () {
       final move = brain().movesFor(asked).single;
       expect(BotBrain.stillValid(move, asked), isTrue);

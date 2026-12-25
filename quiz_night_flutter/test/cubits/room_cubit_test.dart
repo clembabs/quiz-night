@@ -166,14 +166,15 @@ void main() {
     );
 
     test(
-      'when the host leaves a finished game then nothing is ended',
+      'when the host leaves a finished game then the players are told',
       () async {
         when(() => seats.clear()).thenAnswer((_) async {});
+        when(() => game.endGame(hostSeat)).thenAnswer((_) async {});
         final cubit = build()..start();
         streams.last.add(roomState(status: RoomStatus.finished));
         await pumpEventQueue();
         await cubit.leave();
-        verifyNever(() => game.endGame(any()));
+        verify(() => game.endGame(hostSeat)).called(1);
         expect(cubit.state.left, isTrue);
         await cubit.close();
       },
@@ -693,6 +694,49 @@ void main() {
       );
       await pumpEventQueue();
       expect(cubit.state.keepWatching, isFalse);
+      await cubit.close();
+    });
+  });
+
+  group('Given the host plays again', () {
+    test('when tapped then the server is asked', () async {
+      when(() => game.playAgain(any())).thenAnswer((_) async {});
+      final cubit = build();
+      await cubit.playAgain();
+      verify(() => game.playAgain(hostSeat)).called(1);
+      await cubit.close();
+    });
+
+    test('when the next game arrives then a phone drops its old pick, '
+        'answers and rank moves', () async {
+      when(() => game.backFinalist(any(), any())).thenAnswer((_) async {});
+      when(
+        () => game.submitAnswer(any(), any(), any()),
+      ).thenAnswer((_) async {});
+      final cubit = RoomCubit(game, seats, playerSeat)..start();
+      final players = [player(1, 'Ada'), player(2, 'Bo')];
+      streams.last.add(
+        roomState(
+          status: RoomStatus.question,
+          players: players,
+          question: question(),
+        ),
+      );
+      await pumpEventQueue();
+      await cubit.submitAnswer(1);
+      await cubit.backFinalist(2);
+      streams.last.add(
+        roomState(status: RoomStatus.finished, players: players),
+      );
+      await pumpEventQueue();
+      expect(cubit.state.myBackedId, 2);
+      expect(cubit.state.myChoices, isNotEmpty);
+
+      streams.last.add(roomState(players: players).copyWith(gameNumber: 2));
+      await pumpEventQueue();
+      expect(cubit.state.myBackedId, isNull);
+      expect(cubit.state.myChoices, isEmpty);
+      expect(cubit.state.rankMoves, isEmpty);
       await cubit.close();
     });
   });

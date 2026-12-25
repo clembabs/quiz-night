@@ -334,6 +334,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String>(),
               nullable: false,
             ),
+            'team': _is.ParameterDescription(
+              name: 'team',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
           },
           call:
               (
@@ -343,6 +348,7 @@ class Endpoints extends _is.EndpointDispatch {
                 session,
                 params['code'],
                 params['nickname'],
+                team: params['team'],
               ),
         ),
         'rejoin': _is.MethodConnector(
@@ -417,6 +423,31 @@ class Endpoints extends _is.EndpointDispatch {
                 params['code'],
                 params['hostToken'],
               ),
+        ),
+        'playAgain': _is.MethodConnector(
+          name: 'playAgain',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'hostToken': _is.ParameterDescription(
+              name: 'hostToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _io7erjyw.RoomEndpoint).playAgain(
+                    session,
+                    params['code'],
+                    params['hostToken'],
+                  ),
         ),
         'startGame': _is.MethodConnector(
           name: 'startGame',
@@ -515,6 +546,31 @@ class Endpoints extends _is.EndpointDispatch {
                 params['code'],
                 params['hostToken'],
               ),
+        ),
+        'startSecondChance': _is.MethodConnector(
+          name: 'startSecondChance',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'hostToken': _is.ParameterDescription(
+              name: 'hostToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _io7erjyw.RoomEndpoint)
+                  .startSecondChance(
+                    session,
+                    params['code'],
+                    params['hostToken'],
+                  ),
         ),
         'useWildcard': _is.MethodConnector(
           name: 'useWildcard',

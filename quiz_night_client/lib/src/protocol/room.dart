@@ -24,6 +24,7 @@ abstract class Room
     this.id,
     required this.code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     this.currentQuestionId,
@@ -38,6 +39,7 @@ abstract class Room
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    this.teams,
     bool? wildcardUsed,
     bool? locked,
     this.startingPlayerCount,
@@ -46,6 +48,8 @@ abstract class Room
     int? lastCutRound,
     int? finalQuestionsPlayed,
     this.buzzerHolderId,
+    bool? secondChanceUsed,
+    this.secondChanceWinnerId,
     this.lastElimination,
     DateTime? createdAt,
     this.startedAt,
@@ -54,6 +58,7 @@ abstract class Room
     this.endReason,
     this.packId,
   }) : status = status ?? _ilj1at52.RoomStatus.lobby,
+       gameNumber = gameNumber ?? 1,
        currentRound = currentRound ?? 0,
        currentQuestionIndex = currentQuestionIndex ?? 0,
        showQuestionOnPhones = showQuestionOnPhones ?? true,
@@ -63,6 +68,7 @@ abstract class Room
        locked = locked ?? false,
        lastCutRound = lastCutRound ?? 0,
        finalQuestionsPlayed = finalQuestionsPlayed ?? 0,
+       secondChanceUsed = secondChanceUsed ?? false,
        createdAt = createdAt ?? DateTime.now(),
        lastActivityAt = lastActivityAt ?? DateTime.now();
 
@@ -70,6 +76,7 @@ abstract class Room
     int? id,
     required String code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     int? currentQuestionId,
@@ -84,6 +91,7 @@ abstract class Room
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    List<String>? teams,
     bool? wildcardUsed,
     bool? locked,
     int? startingPlayerCount,
@@ -92,6 +100,8 @@ abstract class Room
     int? lastCutRound,
     int? finalQuestionsPlayed,
     int? buzzerHolderId,
+    bool? secondChanceUsed,
+    int? secondChanceWinnerId,
     _i044r49r.EliminationEvent? lastElimination,
     DateTime? createdAt,
     DateTime? startedAt,
@@ -110,6 +120,7 @@ abstract class Room
           : _ilj1at52.RoomStatus.fromJson(
               (jsonSerialization['status'] as String),
             ),
+      gameNumber: jsonSerialization['gameNumber'] as int?,
       currentRound: jsonSerialization['currentRound'] as int?,
       currentQuestionIndex: jsonSerialization['currentQuestionIndex'] as int?,
       currentQuestionId: jsonSerialization['currentQuestionId'] as int?,
@@ -137,6 +148,11 @@ abstract class Room
       lockOnStart: jsonSerialization['lockOnStart'] == null
           ? null
           : _isc.BoolJsonExtension.fromJson(jsonSerialization['lockOnStart']),
+      teams: jsonSerialization['teams'] == null
+          ? null
+          : _ibnz9izf.Protocol().deserialize<List<String>>(
+              jsonSerialization['teams'],
+            ),
       wildcardUsed: jsonSerialization['wildcardUsed'] == null
           ? null
           : _isc.BoolJsonExtension.fromJson(jsonSerialization['wildcardUsed']),
@@ -157,6 +173,12 @@ abstract class Room
       lastCutRound: jsonSerialization['lastCutRound'] as int?,
       finalQuestionsPlayed: jsonSerialization['finalQuestionsPlayed'] as int?,
       buzzerHolderId: jsonSerialization['buzzerHolderId'] as int?,
+      secondChanceUsed: jsonSerialization['secondChanceUsed'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(
+              jsonSerialization['secondChanceUsed'],
+            ),
+      secondChanceWinnerId: jsonSerialization['secondChanceWinnerId'] as int?,
       lastElimination: jsonSerialization['lastElimination'] == null
           ? null
           : _ibnz9izf.Protocol().deserialize<_i044r49r.EliminationEvent>(
@@ -196,6 +218,9 @@ abstract class Room
 
   _ilj1at52.RoomStatus status;
 
+  /// Which game this is; Play again starts the next one in the same room.
+  int gameNumber;
+
   int currentRound;
 
   /// Question index within the round (1-based; 0 = none yet).
@@ -227,6 +252,9 @@ abstract class Room
   /// Lock to new players when the host presses Start.
   bool lockOnStart;
 
+  /// Team names players pick from; null when everyone plays for themselves.
+  List<String>? teams;
+
   bool wildcardUsed;
 
   /// Host has closed the room to new players.
@@ -244,6 +272,12 @@ abstract class Room
   int finalQuestionsPlayed;
 
   int? buzzerHolderId;
+
+  /// The Second Chance question has been played; once per game.
+  bool secondChanceUsed;
+
+  /// The knocked-out player who won it and joined the finalists.
+  int? secondChanceWinnerId;
 
   _i044r49r.EliminationEvent? lastElimination;
 
@@ -271,6 +305,7 @@ abstract class Room
     int? id,
     String? code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     int? currentQuestionId,
@@ -285,6 +320,7 @@ abstract class Room
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    List<String>? teams,
     bool? wildcardUsed,
     bool? locked,
     int? startingPlayerCount,
@@ -293,6 +329,8 @@ abstract class Room
     int? lastCutRound,
     int? finalQuestionsPlayed,
     int? buzzerHolderId,
+    bool? secondChanceUsed,
+    int? secondChanceWinnerId,
     _i044r49r.EliminationEvent? lastElimination,
     DateTime? createdAt,
     DateTime? startedAt,
@@ -308,6 +346,7 @@ abstract class Room
       if (id != null) 'id': id,
       'code': code,
       'status': status.toJson(),
+      'gameNumber': gameNumber,
       'currentRound': currentRound,
       'currentQuestionIndex': currentQuestionIndex,
       if (currentQuestionId != null) 'currentQuestionId': currentQuestionId,
@@ -322,6 +361,7 @@ abstract class Room
       'showQuestionOnPhones': showQuestionOnPhones,
       'remote': remote,
       'lockOnStart': lockOnStart,
+      if (teams != null) 'teams': teams?.toJson(),
       'wildcardUsed': wildcardUsed,
       'locked': locked,
       if (startingPlayerCount != null)
@@ -332,6 +372,9 @@ abstract class Room
       'lastCutRound': lastCutRound,
       'finalQuestionsPlayed': finalQuestionsPlayed,
       if (buzzerHolderId != null) 'buzzerHolderId': buzzerHolderId,
+      'secondChanceUsed': secondChanceUsed,
+      if (secondChanceWinnerId != null)
+        'secondChanceWinnerId': secondChanceWinnerId,
       if (lastElimination != null) 'lastElimination': lastElimination?.toJson(),
       'createdAt': createdAt.toJson(),
       if (startedAt != null) 'startedAt': startedAt?.toJson(),
@@ -349,6 +392,7 @@ abstract class Room
       if (id != null) 'id': id,
       'code': code,
       'status': status.toJson(),
+      'gameNumber': gameNumber,
       'currentRound': currentRound,
       'currentQuestionIndex': currentQuestionIndex,
       if (currentQuestionId != null) 'currentQuestionId': currentQuestionId,
@@ -363,6 +407,7 @@ abstract class Room
       'showQuestionOnPhones': showQuestionOnPhones,
       'remote': remote,
       'lockOnStart': lockOnStart,
+      if (teams != null) 'teams': teams?.toJson(),
       'wildcardUsed': wildcardUsed,
       'locked': locked,
       if (startingPlayerCount != null)
@@ -373,6 +418,9 @@ abstract class Room
       'lastCutRound': lastCutRound,
       'finalQuestionsPlayed': finalQuestionsPlayed,
       if (buzzerHolderId != null) 'buzzerHolderId': buzzerHolderId,
+      'secondChanceUsed': secondChanceUsed,
+      if (secondChanceWinnerId != null)
+        'secondChanceWinnerId': secondChanceWinnerId,
       if (lastElimination != null)
         'lastElimination': lastElimination?.toJsonForProtocol(),
       'createdAt': createdAt.toJson(),
@@ -397,6 +445,7 @@ class _RoomImpl extends Room {
     int? id,
     required String code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     int? currentQuestionId,
@@ -411,6 +460,7 @@ class _RoomImpl extends Room {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    List<String>? teams,
     bool? wildcardUsed,
     bool? locked,
     int? startingPlayerCount,
@@ -419,6 +469,8 @@ class _RoomImpl extends Room {
     int? lastCutRound,
     int? finalQuestionsPlayed,
     int? buzzerHolderId,
+    bool? secondChanceUsed,
+    int? secondChanceWinnerId,
     _i044r49r.EliminationEvent? lastElimination,
     DateTime? createdAt,
     DateTime? startedAt,
@@ -430,6 +482,7 @@ class _RoomImpl extends Room {
          id: id,
          code: code,
          status: status,
+         gameNumber: gameNumber,
          currentRound: currentRound,
          currentQuestionIndex: currentQuestionIndex,
          currentQuestionId: currentQuestionId,
@@ -444,6 +497,7 @@ class _RoomImpl extends Room {
          showQuestionOnPhones: showQuestionOnPhones,
          remote: remote,
          lockOnStart: lockOnStart,
+         teams: teams,
          wildcardUsed: wildcardUsed,
          locked: locked,
          startingPlayerCount: startingPlayerCount,
@@ -452,6 +506,8 @@ class _RoomImpl extends Room {
          lastCutRound: lastCutRound,
          finalQuestionsPlayed: finalQuestionsPlayed,
          buzzerHolderId: buzzerHolderId,
+         secondChanceUsed: secondChanceUsed,
+         secondChanceWinnerId: secondChanceWinnerId,
          lastElimination: lastElimination,
          createdAt: createdAt,
          startedAt: startedAt,
@@ -469,6 +525,7 @@ class _RoomImpl extends Room {
     Object? id = _Undefined,
     String? code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     Object? currentQuestionId = _Undefined,
@@ -483,6 +540,7 @@ class _RoomImpl extends Room {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    Object? teams = _Undefined,
     bool? wildcardUsed,
     bool? locked,
     Object? startingPlayerCount = _Undefined,
@@ -491,6 +549,8 @@ class _RoomImpl extends Room {
     int? lastCutRound,
     int? finalQuestionsPlayed,
     Object? buzzerHolderId = _Undefined,
+    bool? secondChanceUsed,
+    Object? secondChanceWinnerId = _Undefined,
     Object? lastElimination = _Undefined,
     DateTime? createdAt,
     Object? startedAt = _Undefined,
@@ -503,6 +563,7 @@ class _RoomImpl extends Room {
       id: id is int? ? id : this.id,
       code: code ?? this.code,
       status: status ?? this.status,
+      gameNumber: gameNumber ?? this.gameNumber,
       currentRound: currentRound ?? this.currentRound,
       currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
       currentQuestionId: currentQuestionId is int?
@@ -519,6 +580,9 @@ class _RoomImpl extends Room {
       showQuestionOnPhones: showQuestionOnPhones ?? this.showQuestionOnPhones,
       remote: remote ?? this.remote,
       lockOnStart: lockOnStart ?? this.lockOnStart,
+      teams: teams is List<String>?
+          ? teams
+          : this.teams?.map((e0) => e0).toList(),
       wildcardUsed: wildcardUsed ?? this.wildcardUsed,
       locked: locked ?? this.locked,
       startingPlayerCount: startingPlayerCount is int?
@@ -535,6 +599,10 @@ class _RoomImpl extends Room {
       buzzerHolderId: buzzerHolderId is int?
           ? buzzerHolderId
           : this.buzzerHolderId,
+      secondChanceUsed: secondChanceUsed ?? this.secondChanceUsed,
+      secondChanceWinnerId: secondChanceWinnerId is int?
+          ? secondChanceWinnerId
+          : this.secondChanceWinnerId,
       lastElimination: lastElimination is _i044r49r.EliminationEvent?
           ? lastElimination
           : this.lastElimination?.copyWith(),

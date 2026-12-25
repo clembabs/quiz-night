@@ -142,11 +142,14 @@ class _Answer extends StatelessWidget {
                   if (spectator && me != null) ...[
                     const SizedBox(height: 12),
                     QnBanner(
-                      kind: BannerKind.eliminated,
-                      text:
-                          '${joinedLate(me) ? 'Joined late' : 'Eliminated in '
-                                    'Round ${me!.eliminatedInRound ?? room.round}'}'
-                          ' · answers count for a shadow score',
+                      kind: q.isSecondChance
+                          ? BannerKind.info
+                          : BannerKind.eliminated,
+                      text: q.isSecondChance
+                          ? 'Fastest right answer joins the final!'
+                          : '${joinedLate(me) ? 'Joined late' : 'Eliminated in '
+                                          'Round ${me!.eliminatedInRound ?? room.round}'}'
+                                ' · answers count for a shadow score',
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -292,7 +295,7 @@ class _Locked extends StatelessWidget {
               const SizedBox(width: 10),
               Flexible(
                 child: Text(
-                  '${answeredCount(room)}/${activeCount(room)} answered · '
+                  '${answeredCount(room)}/${expectedAnswers(room)} answered · '
                   'waiting for others',
                   style: AppTextStyles.body.copyWith(
                     fontSize: 15,

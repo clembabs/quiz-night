@@ -11,17 +11,20 @@ class RoomEndpoint extends Endpoint {
     return RoomService.createRoom(session, config);
   }
 
+  /// In a room with teams, joining without a valid [team] throws
+  /// `teamRequired` with the names to pick from.
   Future<JoinResult> joinRoom(
     Session session,
     String code,
-    String nickname,
-  ) async {
+    String nickname, {
+    String? team,
+  }) async {
     // Too many wrong codes from this address: stop it guessing room codes.
     Guard.checkFailures(session, Limits.wrongCode);
     Guard.check(session, Limits.joinRoom);
     Guard.check(session, Limits.joinPerRoom, key: 'room:${code.trim()}');
     try {
-      return await RoomService.joinRoom(session, code, nickname);
+      return await RoomService.joinRoom(session, code, nickname, team: team);
     } on QuizException catch (e) {
       if (e.code == QuizErrorCode.roomNotFound) {
         Guard.recordFailure(session, Limits.wrongCode);
@@ -48,6 +51,12 @@ class RoomEndpoint extends Endpoint {
     return RoomService.endGame(session, code, hostToken);
   }
 
+  /// Same room, same players, new game: back to the lobby from the podium.
+  Future<void> playAgain(Session session, String code, String hostToken) {
+    Guard.check(session, Limits.hostAction, key: hostToken);
+    return RoomService.playAgain(session, code, hostToken);
+  }
+
   Future<void> startGame(Session session, String code, String hostToken) {
     Guard.check(session, Limits.hostAction, key: hostToken);
     return RoomService.startGame(session, code, hostToken);
@@ -67,6 +76,16 @@ class RoomEndpoint extends Endpoint {
   Future<void> endRound(Session session, String code, String hostToken) {
     Guard.check(session, Limits.hostAction, key: hostToken);
     return RoomService.endRound(session, code, hostToken);
+  }
+
+  /// One question for the knocked-out players, for a place in the final.
+  Future<void> startSecondChance(
+    Session session,
+    String code,
+    String hostToken,
+  ) {
+    Guard.check(session, Limits.hostAction, key: hostToken);
+    return RoomService.startSecondChance(session, code, hostToken);
   }
 
   Future<void> useWildcard(

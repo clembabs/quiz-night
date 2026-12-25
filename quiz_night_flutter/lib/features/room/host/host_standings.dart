@@ -12,6 +12,7 @@ import '../round/host_step_button.dart';
 import 'remove_player.dart';
 import '../round_logic.dart';
 import '../standings_logic.dart';
+import '../teams/team_board.dart';
 import '../../../widgets/layout/app_scroll.dart';
 
 /// "After round N": the leaderboard with the danger line sliding in.
@@ -76,6 +77,7 @@ class HostStandings extends StatelessWidget {
               scale: rowScale,
               rank: ranks[rows[i].id]!,
               nickname: rows[i].nickname,
+              team: rows[i].team,
               score: rows[i].score,
               move: rankMoves[rows[i].id],
               belowLine: ranks[rows[i].id]! > line,
@@ -110,6 +112,7 @@ class HostStandings extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           summary,
+          TeamBoard(room: room, padding: const EdgeInsets.only(top: 28)),
           const SizedBox(height: 28),
           Expanded(
             child: AppScroll(
@@ -138,6 +141,7 @@ class HostStandings extends StatelessWidget {
             HostStepButton(room: room),
           ],
         ),
+        TeamBoard(room: room, padding: const EdgeInsets.only(top: 28)),
         const SizedBox(height: 28),
         Expanded(
           child: LayoutBuilder(

@@ -1,9 +1,12 @@
+import 'dart:math';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:quiz_night_client/quiz_night_client.dart';
 import 'package:quiz_night_flutter/data/app_failure.dart';
 import 'package:quiz_night_flutter/features/host_setup/host_setup_cubit.dart';
+import 'package:quiz_night_flutter/features/host_setup/team_sets.dart';
 
 import '../fakes/fakes.dart';
 
@@ -137,6 +140,60 @@ void main() {
         isNot(contains('Question on the big screen only')),
       );
       c.close();
+    });
+
+    test('when teams are on then names are dealt from one set, and solo '
+        'sends none', () {
+      final c = HostSetupCubit(lobby, seats, random: Random(1));
+      expect(c.state.toConfig().teams, isNull);
+      c.setTeamMode(true);
+      final teams = c.state.toConfig().teams!;
+      expect(teams, hasLength(3));
+      expect(
+        TeamSets.all.where((set) => teams.every(set.contains)),
+        hasLength(1),
+      );
+      expect(c.summary[1].title, '3 teams');
+      expect(c.summary[1].detail, contains(teams.join(', ')));
+      c.setTeamMode(false);
+      expect(c.state.toConfig().teams, isNull);
+      c.close();
+    });
+
+    test('when the team count changes then the names already shown stay', () {
+      final c = HostSetupCubit(lobby, seats, random: Random(1))
+        ..setTeamMode(true);
+      final three = c.state.teams;
+      c.setTeamCount(99);
+      expect(c.state.teams, hasLength(8));
+      expect(c.state.teams.take(3), three);
+      c.setTeamCount(1);
+      expect(c.state.teams, three.take(2));
+      c.close();
+    });
+
+    test(
+      'when names are shuffled then a different set is dealt every time',
+      () {
+        final c = HostSetupCubit(lobby, seats, random: Random(1))
+          ..setTeamMode(true);
+        for (var i = 0; i < 30; i++) {
+          final before = c.state.teamNames;
+          c.shuffleTeams();
+          expect(c.state.teamNames.any(before.contains), isFalse);
+        }
+        c.close();
+      },
+    );
+
+    test('when any set is dealt then the server accepts its names', () {
+      final names = TeamSets.all.expand((set) => set).toList();
+      expect(names.toSet(), hasLength(names.length));
+      for (final set in TeamSets.all) {
+        expect(set, hasLength(HostSetupLimits.teams.max));
+        // The server's limit, TeamNames.maxLength.
+        expect(set.every((name) => name.length <= 24), isTrue);
+      }
     });
   });
 }

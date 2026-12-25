@@ -24,6 +24,9 @@ enum FailureKind {
   /// The host has closed the room to new players.
   roomLocked,
 
+  /// The room has teams: join again with one of [AppFailure.teams].
+  teamRequired,
+
   /// Anything else; just show the message.
   other,
 }
@@ -33,7 +36,14 @@ class AppFailure implements Exception {
   final String message;
   final FailureKind kind;
 
-  const AppFailure(this.message, {this.kind = FailureKind.other});
+  /// With [FailureKind.teamRequired]: the teams to pick from.
+  final List<String> teams;
+
+  const AppFailure(
+    this.message, {
+    this.kind = FailureKind.other,
+    this.teams = const [],
+  });
 
   bool get roomGone => kind == FailureKind.roomGone;
 

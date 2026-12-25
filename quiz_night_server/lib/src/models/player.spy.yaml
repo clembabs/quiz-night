@@ -3,6 +3,8 @@ table: player
 fields:
   roomId: int, relation(parent=room, onDelete=Cascade)
   nickname: String
+  ### One of the room's teams; null in a room without teams.
+  team: String?
   token: String?, scope=serverOnly
   score: int, default=0
   shadowScore: int, default=0

@@ -22,6 +22,9 @@ class JoinState extends Equatable {
   final String? error;
   final JoinError? errorKind;
 
+  /// The room's teams to pick from; empty until the server asks for one.
+  final List<String> teams;
+
   /// Set once joined; the screen moves into the room.
   final Seat? seat;
 
@@ -29,11 +32,12 @@ class JoinState extends Equatable {
     this.submitting = false,
     this.error,
     this.errorKind,
+    this.teams = const [],
     this.seat,
   });
 
   @override
-  List<Object?> get props => [submitting, error, errorKind, seat];
+  List<Object?> get props => [submitting, error, errorKind, teams, seat];
 }
 
 class JoinCubit extends Cubit<JoinState> {
@@ -42,25 +46,48 @@ class JoinCubit extends Cubit<JoinState> {
 
   JoinCubit(this._lobby, this._seats) : super(const JoinState());
 
-  Future<void> join(String code, String nickname) async {
+  /// A different room code: its teams, if any, are not these.
+  void codeChanged() {
+    // A join is on its way: a reset here would allow a second one.
+    if (state.submitting) return;
+    if (state.teams.isNotEmpty) emit(const JoinState());
+  }
+
+  /// Joins; in a room with teams the first try brings back the teams, and
+  /// the player's pick is the second.
+  Future<void> join(String code, String nickname, {String? team}) async {
+    if (state.submitting) return;
+    final teams = state.teams;
     final cleanCode = code.trim().toUpperCase();
     final cleanName = nickname.trim();
     if (cleanCode.isEmpty || cleanName.isEmpty) {
       emit(
-        const JoinState(
+        JoinState(
           error: 'Enter the room code and a nickname',
           errorKind: JoinError.missingFields,
+          teams: teams,
         ),
       );
       return;
     }
-    emit(const JoinState(submitting: true));
+    emit(JoinState(submitting: true, teams: teams));
     try {
-      final seat = await _lobby.joinRoom(cleanCode, cleanName);
+      final seat = await _lobby.joinRoom(cleanCode, cleanName, team: team);
       await _seats.save(seat);
       emit(JoinState(seat: seat));
     } on AppFailure catch (f) {
-      emit(JoinState(error: _messageFor(f), errorKind: _kindFor(f)));
+      if (f.kind == FailureKind.teamRequired) {
+        // Not an error: the next step.
+        emit(JoinState(teams: f.teams));
+        return;
+      }
+      emit(
+        JoinState(
+          error: _messageFor(f),
+          errorKind: _kindFor(f),
+          teams: teams,
+        ),
+      );
     }
   }
 
