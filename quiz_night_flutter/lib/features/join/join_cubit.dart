@@ -48,6 +48,8 @@ class JoinCubit extends Cubit<JoinState> {
 
   /// A different room code: its teams, if any, are not these.
   void codeChanged() {
+    // A join is on its way: a reset here would allow a second one.
+    if (state.submitting) return;
     if (state.teams.isNotEmpty) emit(const JoinState());
   }
 

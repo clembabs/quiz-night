@@ -106,6 +106,7 @@ class _JoinFormState extends State<JoinForm> {
               key: const Key('join.code'),
               controller: _code,
               focusNode: _codeFocus,
+              readOnly: state.submitting,
               autofocus: widget.initialCode == null,
               keyboardType: TextInputType.visiblePassword,
               textCapitalization: TextCapitalization.characters,
