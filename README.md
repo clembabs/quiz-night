@@ -60,7 +60,7 @@ flowchart LR
 - **AI questions:** the host types any topic, picks a difficulty and 10–40 questions, previews them with the answers, and removes any they don't like. Every question is checked: four distinct options, no answer given away in the question, no duplicates, shuffled options.
 - **AI host lines:** after each cut, Gemini writes each eliminated player a short, kind farewell line about the question they missed. Built-in lines are used when AI is off or slow.
 - **Spectators:** eliminated players keep answering for a shadow score and back a finalist.
-- **School vs school:** the host types the teams and players pick theirs when they join. Players are still knocked out one by one, and the big screen shows which school has the most left.
+- **Teams:** the host picks how many teams, the app deals matching names (Lions, Sharks, Wolves), and players pick one when they join. Players are still knocked out one by one, and the big screen shows which team has the most left.
 - **Second Chance:** before the final, the host can ask everyone who was knocked out one question. The fastest right answer comes back as an extra finalist.
 - **Fair buzzer:** the server decides who buzzed first, so two buzzes can never both win.
 - **Play again:** one tap on the podium starts another game with the same players and code, and new questions. Nobody scans again.
