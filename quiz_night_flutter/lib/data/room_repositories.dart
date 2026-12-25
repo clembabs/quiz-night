@@ -105,6 +105,19 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
   /// How long to wait for the server before assuming we are offline.
   static const seatCheckTimeout = Duration(seconds: 5);
 
+  /// Whether [seat] still has a game in [room]. A finished one can be played
+  /// again, but for a player only while its host may still be there.
+  static bool hasGame(Seat seat, RoomState room) {
+    if (room.status != RoomStatus.finished) return true;
+    // Closed before its first round: nothing to play again.
+    if (room.round == 0) return false;
+    if (seat.isHost) return true;
+    final awayUntil = room.hostAwayUntil;
+    return room.endReason != RoomEndReason.hostLeft &&
+        room.endReason != RoomEndReason.inactive &&
+        (awayUntil == null || room.serverTime.isBefore(awayUntil));
+  }
+
   @override
   Future<bool> isSeatLive(Seat seat) async {
     try {
@@ -113,8 +126,7 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
           .watchRoom(seat.code)
           .first
           .timeout(seatCheckTimeout);
-      // Closed before its first round: nothing to play again.
-      return snapshot.status != RoomStatus.finished || snapshot.round > 0;
+      return hasGame(seat, snapshot);
     } on QuizException {
       // Room gone or token unknown: the seat is dead.
       return false;
