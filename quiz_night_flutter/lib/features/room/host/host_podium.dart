@@ -226,6 +226,33 @@ class _TopTeam extends StatelessWidget {
 class _PodiumActions extends StatelessWidget {
   const _PodiumActions();
 
+  /// Asks first: a double click on "Show the podium" lands on Play again,
+  /// which clears every score.
+  Future<void> _confirmPlayAgain(BuildContext context) async {
+    final cubit = context.read<RoomCubit>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('PLAY AGAIN?'),
+        content: const Text(
+          'Everyone goes back to the lobby and the scores are cleared.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Not yet'),
+          ),
+          FilledButton(
+            key: const Key('podium.playAgain.confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Play again'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await cubit.playAgain();
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<RoomCubit>();
@@ -240,7 +267,7 @@ class _PodiumActions extends StatelessWidget {
           label: 'Play again',
           buttonKey: const Key('podium.playAgain'),
           height: 88,
-          onPressed: cubit.playAgain,
+          onPressed: () => _confirmPlayAgain(context),
         ),
       ],
     );
