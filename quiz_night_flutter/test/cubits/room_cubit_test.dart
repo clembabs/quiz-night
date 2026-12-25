@@ -166,14 +166,15 @@ void main() {
     );
 
     test(
-      'when the host leaves a finished game then nothing is ended',
+      'when the host leaves a finished game then the players are told',
       () async {
         when(() => seats.clear()).thenAnswer((_) async {});
+        when(() => game.endGame(hostSeat)).thenAnswer((_) async {});
         final cubit = build()..start();
         streams.last.add(roomState(status: RoomStatus.finished));
         await pumpEventQueue();
         await cubit.leave();
-        verifyNever(() => game.endGame(any()));
+        verify(() => game.endGame(hostSeat)).called(1);
         expect(cubit.state.left, isTrue);
         await cubit.close();
       },

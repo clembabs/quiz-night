@@ -104,6 +104,24 @@ void main() {
       expect(ids, isNot(contains(g.players[2].playerId)));
     });
 
+    test('when the host leaves or drops at the podium then players see they '
+        'are gone, until the host is back', () async {
+      final g = await finishedGame();
+      final id = (await roomOf(sb, g.code)).id!;
+      await endpoints.room.endGame(sb, g.code, g.hostToken);
+      var s = await stateOf(g.code);
+      expect(s.hostAwayUntil, isNotNull);
+      expect(s.endReason, RoomEndReason.completed);
+
+      await RoomService.hostConnected(sb.build(), id);
+      expect((await stateOf(g.code)).hostAwayUntil, isNull);
+
+      expect(await RoomService.hostDisconnected(sb.build(), id), isNull);
+      s = await stateOf(g.code);
+      expect(s.hostAwayUntil, isNotNull);
+      expect(s.endReason, RoomEndReason.completed);
+    });
+
     test('when the room locks on start then new players can join the next '
         'game until it starts', () async {
       final g = await finishedGame(

@@ -790,6 +790,10 @@ void main() {
       expect(find.text('spectators backed Ada'), findsOneWidget);
       expect(find.text('Shadow champion: Dee (900)'), findsOneWidget);
       await t.tap(find.byKey(const Key('podium.playAgain')));
+      await t.pumpAndSettle();
+      verifyNever(() => cubit.playAgain());
+      await t.tap(find.byKey(const Key('podium.playAgain.confirm')));
+      await t.pumpAndSettle();
       verify(() => cubit.playAgain()).called(1);
       await t.tap(find.text('End and leave'));
       verify(() => cubit.leave()).called(1);

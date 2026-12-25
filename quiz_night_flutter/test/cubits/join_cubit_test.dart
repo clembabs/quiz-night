@@ -200,5 +200,24 @@ void main() {
         ..codeChanged(),
       expect: () => [const JoinState()],
     );
+
+    blocTest<JoinCubit, JoinState>(
+      'when the room code changes while joining then there is no second join',
+      setUp: () => when(
+        () => lobby.joinRoom(any(), any(), team: any(named: 'team')),
+      ).thenAnswer((_) async => playerSeat),
+      build: () => JoinCubit(lobby, seats),
+      seed: () => const JoinState(teams: teams),
+      act: (c) async {
+        final first = c.join('4821', 'Ada', team: 'Kings');
+        c.codeChanged();
+        await c.join('9999', 'Ada');
+        await first;
+      },
+      expect: () => [
+        const JoinState(submitting: true, teams: teams),
+        const JoinState(seat: playerSeat),
+      ],
+    );
   });
 }
