@@ -24,6 +24,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required this.code,
     this.hostToken,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     this.currentQuestionId,
@@ -38,6 +39,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    this.teams,
     bool? wildcardUsed,
     bool? locked,
     this.startingPlayerCount,
@@ -46,6 +48,8 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     int? lastCutRound,
     int? finalQuestionsPlayed,
     this.buzzerHolderId,
+    bool? secondChanceUsed,
+    this.secondChanceWinnerId,
     this.lastElimination,
     DateTime? createdAt,
     this.startedAt,
@@ -54,6 +58,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     this.endReason,
     this.packId,
   }) : status = status ?? _ilj1at52.RoomStatus.lobby,
+       gameNumber = gameNumber ?? 1,
        currentRound = currentRound ?? 0,
        currentQuestionIndex = currentQuestionIndex ?? 0,
        showQuestionOnPhones = showQuestionOnPhones ?? true,
@@ -63,6 +68,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
        locked = locked ?? false,
        lastCutRound = lastCutRound ?? 0,
        finalQuestionsPlayed = finalQuestionsPlayed ?? 0,
+       secondChanceUsed = secondChanceUsed ?? false,
        createdAt = createdAt ?? DateTime.now(),
        lastActivityAt = lastActivityAt ?? DateTime.now();
 
@@ -71,6 +77,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required String code,
     String? hostToken,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     int? currentQuestionId,
@@ -85,6 +92,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    List<String>? teams,
     bool? wildcardUsed,
     bool? locked,
     int? startingPlayerCount,
@@ -93,6 +101,8 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     int? lastCutRound,
     int? finalQuestionsPlayed,
     int? buzzerHolderId,
+    bool? secondChanceUsed,
+    int? secondChanceWinnerId,
     _i044r49r.EliminationEvent? lastElimination,
     DateTime? createdAt,
     DateTime? startedAt,
@@ -112,6 +122,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
           : _ilj1at52.RoomStatus.fromJson(
               (jsonSerialization['status'] as String),
             ),
+      gameNumber: jsonSerialization['gameNumber'] as int?,
       currentRound: jsonSerialization['currentRound'] as int?,
       currentQuestionIndex: jsonSerialization['currentQuestionIndex'] as int?,
       currentQuestionId: jsonSerialization['currentQuestionId'] as int?,
@@ -139,6 +150,11 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       lockOnStart: jsonSerialization['lockOnStart'] == null
           ? null
           : _is.BoolJsonExtension.fromJson(jsonSerialization['lockOnStart']),
+      teams: jsonSerialization['teams'] == null
+          ? null
+          : _izn0xfae.Protocol().deserialize<List<String>>(
+              jsonSerialization['teams'],
+            ),
       wildcardUsed: jsonSerialization['wildcardUsed'] == null
           ? null
           : _is.BoolJsonExtension.fromJson(jsonSerialization['wildcardUsed']),
@@ -159,6 +175,12 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       lastCutRound: jsonSerialization['lastCutRound'] as int?,
       finalQuestionsPlayed: jsonSerialization['finalQuestionsPlayed'] as int?,
       buzzerHolderId: jsonSerialization['buzzerHolderId'] as int?,
+      secondChanceUsed: jsonSerialization['secondChanceUsed'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(
+              jsonSerialization['secondChanceUsed'],
+            ),
+      secondChanceWinnerId: jsonSerialization['secondChanceWinnerId'] as int?,
       lastElimination: jsonSerialization['lastElimination'] == null
           ? null
           : _izn0xfae.Protocol().deserialize<_i044r49r.EliminationEvent>(
@@ -202,6 +224,9 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
 
   _ilj1at52.RoomStatus status;
 
+  /// Which game this is; Play again starts the next one in the same room.
+  int gameNumber;
+
   int currentRound;
 
   /// Question index within the round (1-based; 0 = none yet).
@@ -233,6 +258,9 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
   /// Lock to new players when the host presses Start.
   bool lockOnStart;
 
+  /// Team names players pick from; null when everyone plays for themselves.
+  List<String>? teams;
+
   bool wildcardUsed;
 
   /// Host has closed the room to new players.
@@ -250,6 +278,12 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
   int finalQuestionsPlayed;
 
   int? buzzerHolderId;
+
+  /// The Second Chance question has been played; once per game.
+  bool secondChanceUsed;
+
+  /// The knocked-out player who won it and joined the finalists.
+  int? secondChanceWinnerId;
 
   _i044r49r.EliminationEvent? lastElimination;
 
@@ -281,6 +315,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     String? code,
     String? hostToken,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     int? currentQuestionId,
@@ -295,6 +330,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    List<String>? teams,
     bool? wildcardUsed,
     bool? locked,
     int? startingPlayerCount,
@@ -303,6 +339,8 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     int? lastCutRound,
     int? finalQuestionsPlayed,
     int? buzzerHolderId,
+    bool? secondChanceUsed,
+    int? secondChanceWinnerId,
     _i044r49r.EliminationEvent? lastElimination,
     DateTime? createdAt,
     DateTime? startedAt,
@@ -319,6 +357,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'code': code,
       if (hostToken != null) 'hostToken': hostToken,
       'status': status.toJson(),
+      'gameNumber': gameNumber,
       'currentRound': currentRound,
       'currentQuestionIndex': currentQuestionIndex,
       if (currentQuestionId != null) 'currentQuestionId': currentQuestionId,
@@ -333,6 +372,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'showQuestionOnPhones': showQuestionOnPhones,
       'remote': remote,
       'lockOnStart': lockOnStart,
+      if (teams != null) 'teams': teams?.toJson(),
       'wildcardUsed': wildcardUsed,
       'locked': locked,
       if (startingPlayerCount != null)
@@ -343,6 +383,9 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'lastCutRound': lastCutRound,
       'finalQuestionsPlayed': finalQuestionsPlayed,
       if (buzzerHolderId != null) 'buzzerHolderId': buzzerHolderId,
+      'secondChanceUsed': secondChanceUsed,
+      if (secondChanceWinnerId != null)
+        'secondChanceWinnerId': secondChanceWinnerId,
       if (lastElimination != null) 'lastElimination': lastElimination?.toJson(),
       'createdAt': createdAt.toJson(),
       if (startedAt != null) 'startedAt': startedAt?.toJson(),
@@ -360,6 +403,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       if (id != null) 'id': id,
       'code': code,
       'status': status.toJson(),
+      'gameNumber': gameNumber,
       'currentRound': currentRound,
       'currentQuestionIndex': currentQuestionIndex,
       if (currentQuestionId != null) 'currentQuestionId': currentQuestionId,
@@ -374,6 +418,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'showQuestionOnPhones': showQuestionOnPhones,
       'remote': remote,
       'lockOnStart': lockOnStart,
+      if (teams != null) 'teams': teams?.toJson(),
       'wildcardUsed': wildcardUsed,
       'locked': locked,
       if (startingPlayerCount != null)
@@ -384,6 +429,9 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'lastCutRound': lastCutRound,
       'finalQuestionsPlayed': finalQuestionsPlayed,
       if (buzzerHolderId != null) 'buzzerHolderId': buzzerHolderId,
+      'secondChanceUsed': secondChanceUsed,
+      if (secondChanceWinnerId != null)
+        'secondChanceWinnerId': secondChanceWinnerId,
       if (lastElimination != null)
         'lastElimination': lastElimination?.toJsonForProtocol(),
       'createdAt': createdAt.toJson(),
@@ -431,6 +479,7 @@ class _RoomImpl extends Room {
     required String code,
     String? hostToken,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     int? currentQuestionId,
@@ -445,6 +494,7 @@ class _RoomImpl extends Room {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    List<String>? teams,
     bool? wildcardUsed,
     bool? locked,
     int? startingPlayerCount,
@@ -453,6 +503,8 @@ class _RoomImpl extends Room {
     int? lastCutRound,
     int? finalQuestionsPlayed,
     int? buzzerHolderId,
+    bool? secondChanceUsed,
+    int? secondChanceWinnerId,
     _i044r49r.EliminationEvent? lastElimination,
     DateTime? createdAt,
     DateTime? startedAt,
@@ -465,6 +517,7 @@ class _RoomImpl extends Room {
          code: code,
          hostToken: hostToken,
          status: status,
+         gameNumber: gameNumber,
          currentRound: currentRound,
          currentQuestionIndex: currentQuestionIndex,
          currentQuestionId: currentQuestionId,
@@ -479,6 +532,7 @@ class _RoomImpl extends Room {
          showQuestionOnPhones: showQuestionOnPhones,
          remote: remote,
          lockOnStart: lockOnStart,
+         teams: teams,
          wildcardUsed: wildcardUsed,
          locked: locked,
          startingPlayerCount: startingPlayerCount,
@@ -487,6 +541,8 @@ class _RoomImpl extends Room {
          lastCutRound: lastCutRound,
          finalQuestionsPlayed: finalQuestionsPlayed,
          buzzerHolderId: buzzerHolderId,
+         secondChanceUsed: secondChanceUsed,
+         secondChanceWinnerId: secondChanceWinnerId,
          lastElimination: lastElimination,
          createdAt: createdAt,
          startedAt: startedAt,
@@ -505,6 +561,7 @@ class _RoomImpl extends Room {
     String? code,
     Object? hostToken = _Undefined,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? currentRound,
     int? currentQuestionIndex,
     Object? currentQuestionId = _Undefined,
@@ -519,6 +576,7 @@ class _RoomImpl extends Room {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    Object? teams = _Undefined,
     bool? wildcardUsed,
     bool? locked,
     Object? startingPlayerCount = _Undefined,
@@ -527,6 +585,8 @@ class _RoomImpl extends Room {
     int? lastCutRound,
     int? finalQuestionsPlayed,
     Object? buzzerHolderId = _Undefined,
+    bool? secondChanceUsed,
+    Object? secondChanceWinnerId = _Undefined,
     Object? lastElimination = _Undefined,
     DateTime? createdAt,
     Object? startedAt = _Undefined,
@@ -540,6 +600,7 @@ class _RoomImpl extends Room {
       code: code ?? this.code,
       hostToken: hostToken is String? ? hostToken : this.hostToken,
       status: status ?? this.status,
+      gameNumber: gameNumber ?? this.gameNumber,
       currentRound: currentRound ?? this.currentRound,
       currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
       currentQuestionId: currentQuestionId is int?
@@ -556,6 +617,9 @@ class _RoomImpl extends Room {
       showQuestionOnPhones: showQuestionOnPhones ?? this.showQuestionOnPhones,
       remote: remote ?? this.remote,
       lockOnStart: lockOnStart ?? this.lockOnStart,
+      teams: teams is List<String>?
+          ? teams
+          : this.teams?.map((e0) => e0).toList(),
       wildcardUsed: wildcardUsed ?? this.wildcardUsed,
       locked: locked ?? this.locked,
       startingPlayerCount: startingPlayerCount is int?
@@ -572,6 +636,10 @@ class _RoomImpl extends Room {
       buzzerHolderId: buzzerHolderId is int?
           ? buzzerHolderId
           : this.buzzerHolderId,
+      secondChanceUsed: secondChanceUsed ?? this.secondChanceUsed,
+      secondChanceWinnerId: secondChanceWinnerId is int?
+          ? secondChanceWinnerId
+          : this.secondChanceWinnerId,
       lastElimination: lastElimination is _i044r49r.EliminationEvent?
           ? lastElimination
           : this.lastElimination?.copyWith(),
@@ -606,6 +674,11 @@ class RoomUpdateTable extends _is.UpdateTable<RoomTable> {
     _ilj1at52.RoomStatus value,
   ) => _is.ColumnValue(
     table.status,
+    value,
+  );
+
+  _is.ColumnValue<int, int> gameNumber(int value) => _is.ColumnValue(
+    table.gameNumber,
     value,
   );
 
@@ -684,6 +757,12 @@ class RoomUpdateTable extends _is.UpdateTable<RoomTable> {
     value,
   );
 
+  _is.ColumnValue<List<String>, List<String>> teams(List<String>? value) =>
+      _is.ColumnValue(
+        table.teams,
+        value,
+      );
+
   _is.ColumnValue<bool, bool> wildcardUsed(bool value) => _is.ColumnValue(
     table.wildcardUsed,
     value,
@@ -723,6 +802,16 @@ class RoomUpdateTable extends _is.UpdateTable<RoomTable> {
 
   _is.ColumnValue<int, int> buzzerHolderId(int? value) => _is.ColumnValue(
     table.buzzerHolderId,
+    value,
+  );
+
+  _is.ColumnValue<bool, bool> secondChanceUsed(bool value) => _is.ColumnValue(
+    table.secondChanceUsed,
+    value,
+  );
+
+  _is.ColumnValue<int, int> secondChanceWinnerId(int? value) => _is.ColumnValue(
+    table.secondChanceWinnerId,
     value,
   );
 
@@ -784,6 +873,11 @@ class RoomTable extends _is.Table<int?> {
       'status',
       this,
       _is.EnumSerialization.byName,
+      hasDefault: true,
+    );
+    gameNumber = _is.ColumnInt(
+      'gameNumber',
+      this,
       hasDefault: true,
     );
     currentRound = _is.ColumnInt(
@@ -849,6 +943,10 @@ class RoomTable extends _is.Table<int?> {
       this,
       hasDefault: true,
     );
+    teams = _is.ColumnSerializable<List<String>>(
+      'teams',
+      this,
+    );
     wildcardUsed = _is.ColumnBool(
       'wildcardUsed',
       this,
@@ -883,6 +981,15 @@ class RoomTable extends _is.Table<int?> {
     );
     buzzerHolderId = _is.ColumnInt(
       'buzzerHolderId',
+      this,
+    );
+    secondChanceUsed = _is.ColumnBool(
+      'secondChanceUsed',
+      this,
+      hasDefault: true,
+    );
+    secondChanceWinnerId = _is.ColumnInt(
+      'secondChanceWinnerId',
       this,
     );
     lastElimination = _is.ColumnSerializable<_i044r49r.EliminationEvent>(
@@ -926,6 +1033,9 @@ class RoomTable extends _is.Table<int?> {
 
   late final _is.ColumnEnum<_ilj1at52.RoomStatus> status;
 
+  /// Which game this is; Play again starts the next one in the same room.
+  late final _is.ColumnInt gameNumber;
+
   late final _is.ColumnInt currentRound;
 
   /// Question index within the round (1-based; 0 = none yet).
@@ -957,6 +1067,9 @@ class RoomTable extends _is.Table<int?> {
   /// Lock to new players when the host presses Start.
   late final _is.ColumnBool lockOnStart;
 
+  /// Team names players pick from; null when everyone plays for themselves.
+  late final _is.ColumnSerializable<List<String>> teams;
+
   late final _is.ColumnBool wildcardUsed;
 
   /// Host has closed the room to new players.
@@ -974,6 +1087,12 @@ class RoomTable extends _is.Table<int?> {
   late final _is.ColumnInt finalQuestionsPlayed;
 
   late final _is.ColumnInt buzzerHolderId;
+
+  /// The Second Chance question has been played; once per game.
+  late final _is.ColumnBool secondChanceUsed;
+
+  /// The knocked-out player who won it and joined the finalists.
+  late final _is.ColumnInt secondChanceWinnerId;
 
   late final _is.ColumnSerializable<_i044r49r.EliminationEvent> lastElimination;
 
@@ -1000,6 +1119,7 @@ class RoomTable extends _is.Table<int?> {
     code,
     hostToken,
     status,
+    gameNumber,
     currentRound,
     currentQuestionIndex,
     currentQuestionId,
@@ -1014,6 +1134,7 @@ class RoomTable extends _is.Table<int?> {
     showQuestionOnPhones,
     remote,
     lockOnStart,
+    teams,
     wildcardUsed,
     locked,
     startingPlayerCount,
@@ -1022,6 +1143,8 @@ class RoomTable extends _is.Table<int?> {
     lastCutRound,
     finalQuestionsPlayed,
     buzzerHolderId,
+    secondChanceUsed,
+    secondChanceWinnerId,
     lastElimination,
     createdAt,
     startedAt,

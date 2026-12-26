@@ -8,10 +8,12 @@ abstract interface class LobbyRepository {
   /// Creates a room and returns the host's seat.
   Future<Seat> createRoom(RoomConfig config);
 
-  /// Joins a room in the lobby and returns the player's seat.
-  Future<Seat> joinRoom(String code, String nickname);
+  /// Joins a room and returns the player's seat. A room with teams fails
+  /// with [FailureKind.teamRequired] until [team] is one of them.
+  Future<Seat> joinRoom(String code, String nickname, {String? team});
 
-  /// Whether a saved seat is in an unfinished game; offline counts as live.
+  /// Whether a saved seat still has a game: running, or finished and open to
+  /// Play again. Offline counts as live.
   Future<bool> isSeatLive(Seat seat);
 }
 
@@ -21,16 +23,23 @@ abstract interface class GameRepository {
   /// [hostToken], the server also counts the host as present while it's open.
   Stream<RoomState> watchRoom(String code, {String? hostToken});
 
-  /// The host tapped Stop hosting: the game ends for everyone.
+  /// The host tapped Stop hosting: the game ends for everyone. Once it is
+  /// finished, this only tells players the host is gone.
   Future<void> endGame(Seat host);
 
   // Host actions; [host] must be the host's seat.
   Future<void> startGame(Seat host);
+
+  /// From the podium back to the lobby, with the same players and code.
+  Future<void> playAgain(Seat host);
   Future<void> nextQuestion(Seat host);
   Future<void> reveal(Seat host);
 
   /// Runs the elimination cut. Safe to call twice.
   Future<void> endRound(Seat host);
+
+  /// Asks the knocked-out players one question for a place in the final.
+  Future<void> startSecondChance(Seat host);
 
   /// Rescues one eliminated player; once per game, before the final.
   Future<void> useWildcard(Seat host, int playerId);
@@ -70,10 +79,14 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
   });
 
   @override
-  Future<Seat> joinRoom(String code, String nickname) => _guard(() async {
+  Future<Seat> joinRoom(
+    String code,
+    String nickname, {
+    String? team,
+  }) => _guard(() async {
     final JoinResult r;
     try {
-      r = await _client.room.joinRoom(code, nickname);
+      r = await _client.room.joinRoom(code, nickname, team: team);
     } on QuizException catch (e) {
       // Joining is the one call where "invalid state" means "too late".
       if (e.code == QuizErrorCode.invalidState) {
@@ -92,6 +105,19 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
   /// How long to wait for the server before assuming we are offline.
   static const seatCheckTimeout = Duration(seconds: 5);
 
+  /// Whether [seat] still has a game in [room]. A finished one can be played
+  /// again, but for a player only while its host may still be there.
+  static bool hasGame(Seat seat, RoomState room) {
+    if (room.status != RoomStatus.finished) return true;
+    // Closed before its first round: nothing to play again.
+    if (room.round == 0) return false;
+    if (seat.isHost) return true;
+    final awayUntil = room.hostAwayUntil;
+    return room.endReason != RoomEndReason.hostLeft &&
+        room.endReason != RoomEndReason.inactive &&
+        (awayUntil == null || room.serverTime.isBefore(awayUntil));
+  }
+
   @override
   Future<bool> isSeatLive(Seat seat) async {
     try {
@@ -100,7 +126,7 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
           .watchRoom(seat.code)
           .first
           .timeout(seatCheckTimeout);
-      return snapshot.status != RoomStatus.finished;
+      return hasGame(seat, snapshot);
     } on QuizException {
       // Room gone or token unknown: the seat is dead.
       return false;
@@ -127,6 +153,10 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
       _guard(() => _client.room.startGame(host.code, host.token));
 
   @override
+  Future<void> playAgain(Seat host) =>
+      _guard(() => _client.room.playAgain(host.code, host.token));
+
+  @override
   Future<void> nextQuestion(Seat host) =>
       _guard(() => _client.room.nextQuestion(host.code, host.token));
 
@@ -137,6 +167,10 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
   @override
   Future<void> endRound(Seat host) =>
       _guard(() => _client.room.endRound(host.code, host.token));
+
+  @override
+  Future<void> startSecondChance(Seat host) =>
+      _guard(() => _client.room.startSecondChance(host.code, host.token));
 
   @override
   Future<void> useWildcard(Seat host, int playerId) => _guard(
@@ -193,7 +227,11 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
   static AppFailure toFailure(Object e) {
     if (e is AppFailure) return e;
     if (e is QuizException) {
-      return AppFailure(e.message, kind: _kindOf(e.code));
+      return AppFailure(
+        e.message,
+        kind: _kindOf(e.code),
+        teams: e.teams ?? const [],
+      );
     }
     return AppFailure.connection;
   }
@@ -205,6 +243,7 @@ class ServerpodRoomRepository implements LobbyRepository, GameRepository {
     QuizErrorCode.nicknameTaken => FailureKind.nicknameTaken,
     QuizErrorCode.roomFull => FailureKind.roomFull,
     QuizErrorCode.roomLocked => FailureKind.roomLocked,
+    QuizErrorCode.teamRequired => FailureKind.teamRequired,
     _ => FailureKind.other,
   };
 }

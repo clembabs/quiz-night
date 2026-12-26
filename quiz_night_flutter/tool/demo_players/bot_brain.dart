@@ -65,6 +65,10 @@ class BotBrain {
     if (state.status == RoomStatus.question &&
         q != null &&
         !q.isFinal &&
+        // The Second Chance is only for players knocked out in a round.
+        (!q.isSecondChance ||
+            (me.status == PlayerStatus.eliminated &&
+                (me.eliminatedInRound ?? 0) > 0)) &&
         !me.hasAnswered &&
         _answered.add(q.id)) {
       // Most answer within the first two thirds, some cut it close.

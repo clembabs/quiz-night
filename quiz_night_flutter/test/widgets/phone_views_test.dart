@@ -538,6 +538,30 @@ void main() {
       expect(find.text('3,000'), findsOneWidget);
     });
 
+    testWidgets('when the host is still there then the phone says to stay for '
+        'another game, but not once they left', (t) async {
+      await pump(t, PhonePlacement(room: room, me: room.players.first));
+      expect(find.byKey(const Key('placement.stay')), findsOneWidget);
+      await pump(
+        t,
+        PhonePlacement(
+          room: room.copyWith(endReason: RoomEndReason.hostLeft),
+          me: room.players.first,
+        ),
+      );
+      expect(find.byKey(const Key('placement.stay')), findsNothing);
+      // Gone after a completed game: the result stands, the promise goes.
+      await pump(
+        t,
+        PhonePlacement(
+          room: room.copyWith(hostAwayUntil: DateTime.utc(2026)),
+          me: room.players.first,
+        ),
+      );
+      expect(find.byKey(const Key('placement.stay')), findsNothing);
+      expect(find.text('FINAL PLACEMENT'), findsOneWidget);
+    });
+
     testWidgets('when the champion looks then 1st and Champion', (t) async {
       await pump(t, PhonePlacement(room: room, me: room.players.first));
       await t.pump(const Duration(seconds: 1));

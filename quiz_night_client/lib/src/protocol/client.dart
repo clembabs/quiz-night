@@ -209,15 +209,19 @@ class EndpointRoom extends _isc.EndpointRef {
     {'config': config},
   );
 
+  /// In a room with teams, joining without a valid [team] throws
+  /// `teamRequired` with the names to pick from.
   _ida.Future<_ik8s3h8i.JoinResult> joinRoom(
     String code,
-    String nickname,
-  ) => caller.callServerEndpoint<_ik8s3h8i.JoinResult>(
+    String nickname, {
+    String? team,
+  }) => caller.callServerEndpoint<_ik8s3h8i.JoinResult>(
     'room',
     'joinRoom',
     {
       'code': code,
       'nickname': nickname,
+      'team': team,
     },
   );
 
@@ -254,6 +258,19 @@ class EndpointRoom extends _isc.EndpointRef {
   ) => caller.callServerEndpoint<void>(
     'room',
     'endGame',
+    {
+      'code': code,
+      'hostToken': hostToken,
+    },
+  );
+
+  /// Same room, same players, new game: back to the lobby from the podium.
+  _ida.Future<void> playAgain(
+    String code,
+    String hostToken,
+  ) => caller.callServerEndpoint<void>(
+    'room',
+    'playAgain',
     {
       'code': code,
       'hostToken': hostToken,
@@ -303,6 +320,19 @@ class EndpointRoom extends _isc.EndpointRef {
   ) => caller.callServerEndpoint<void>(
     'room',
     'endRound',
+    {
+      'code': code,
+      'hostToken': hostToken,
+    },
+  );
+
+  /// One question for the knocked-out players, for a place in the final.
+  _ida.Future<void> startSecondChance(
+    String code,
+    String hostToken,
+  ) => caller.callServerEndpoint<void>(
+    'room',
+    'startSecondChance',
     {
       'code': code,
       'hostToken': hostToken,

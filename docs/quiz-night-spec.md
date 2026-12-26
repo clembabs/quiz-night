@@ -37,8 +37,11 @@ Lobby → Round 1 (N questions) → Cut → Round 2 → Cut → … → Buzzer f
 6. **Standings:** the leaderboard with a **danger line** (who would be cut if the round ended now).
 7. **Cut** (end of round): the server ranks active players, applies the rule, and marks the bottom ones eliminated. Clients play a one-by-one reveal ("OUT" stamps), then "N SURVIVE".
 8. Repeat rounds until the survivors are at most `finalistTarget`. They become **finalists**.
+   - **Second Chance (optional, once per game):** knocked-out players get one question; the fastest right answer joins as an extra finalist. If nobody is right, the finalists stay as they are. Late joiners don't take part.
 9. **Buzzer final:** fixed number of questions. First finalist to buzz answers (tap on phone). Right = points; wrong = locked out of that question and others may buzz.
 10. **Podium:** top three, and "who backed the winner".
+11. **Play again (optional):** the host sends the room back to the lobby with the same players and code; scores reset, players who left are dropped.
+12. **Teams (optional):** the host picks 2-8 teams when creating the room and the app deals names from one random set (animals, elements, space, playground games, food, instruments), with a button to shuffle to another set; each player picks one when joining. Cuts stay individual. Teams rank by players still in, then by average points (the final included; late joiners don't count towards the average). Level teams share the place.
 
 ---
 

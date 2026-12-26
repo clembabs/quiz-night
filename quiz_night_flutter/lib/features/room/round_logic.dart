@@ -31,6 +31,7 @@ HostStep hostStepFor(RoomState room, {bool showingStandings = false}) {
             ? HostStep.showPodium
             : HostStep.nextQuestion;
       }
+      if (q.isSecondChance) return HostStep.startFinal;
       if (_suddenDeathDecided(room)) return HostStep.endRound;
       if (q.indexInRound < room.questionsPerRound) return HostStep.nextQuestion;
       // Only a predicted cut has a danger line worth showing first.
@@ -56,6 +57,27 @@ bool _suddenDeathDecided(RoomState room) =>
 int activeCount(RoomState room) => room.players
     .where((p) => p.status == PlayerStatus.active && !p.left)
     .length;
+
+/// The question on screen is the Second Chance, open or revealed.
+bool inSecondChance(RoomState room) =>
+    (room.question?.isSecondChance ?? false) &&
+    (room.status == RoomStatus.question || room.status == RoomStatus.reveal);
+
+/// Knocked out in a round (not a late joiner): may play the Second Chance.
+bool playsSecondChance(PlayerView? p) =>
+    p != null &&
+    p.status == PlayerStatus.eliminated &&
+    !joinedLate(p) &&
+    !p.left;
+
+/// Who the open question waits for: those still in, or for the Second
+/// Chance those knocked out.
+Iterable<PlayerView> _answering(RoomState room) => inSecondChance(room)
+    ? room.players.where(playsSecondChance)
+    : room.players.where((p) => p.status == PlayerStatus.active && !p.left);
+
+/// How many players the open question waits for.
+int expectedAnswers(RoomState room) => _answering(room).length;
 
 /// Joined after the first cut, so they watch as a spectator; the server
 /// marks it with round 0.
@@ -113,10 +135,9 @@ int? rankOf(RoomState room, int playerId) {
   return i < 0 ? null : i + 1;
 }
 
-/// How many competing players have answered the open question.
-int answeredCount(RoomState room) => room.players
-    .where((p) => p.status == PlayerStatus.active && !p.left && p.hasAnswered)
-    .length;
+/// How many of those players have answered it.
+int answeredCount(RoomState room) =>
+    _answering(room).where((p) => p.hasAnswered).length;
 
 /// Time left on the server's clock; [clockOffset] is server minus local time.
 Duration timeLeft({

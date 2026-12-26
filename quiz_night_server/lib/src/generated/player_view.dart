@@ -19,6 +19,7 @@ abstract class PlayerView
   PlayerView._({
     required this.id,
     required this.nickname,
+    this.team,
     required this.score,
     required this.shadowScore,
     required this.finalScore,
@@ -35,6 +36,7 @@ abstract class PlayerView
   factory PlayerView({
     required int id,
     required String nickname,
+    String? team,
     required int score,
     required int shadowScore,
     required int finalScore,
@@ -52,6 +54,7 @@ abstract class PlayerView
     return PlayerView(
       id: jsonSerialization['id'] as int,
       nickname: jsonSerialization['nickname'] as String,
+      team: jsonSerialization['team'] as String?,
       score: jsonSerialization['score'] as int,
       shadowScore: jsonSerialization['shadowScore'] as int,
       finalScore: jsonSerialization['finalScore'] as int,
@@ -75,6 +78,9 @@ abstract class PlayerView
   int id;
 
   String nickname;
+
+  /// The team they play for, in a room with teams.
+  String? team;
 
   int score;
 
@@ -108,6 +114,7 @@ abstract class PlayerView
   PlayerView copyWith({
     int? id,
     String? nickname,
+    String? team,
     int? score,
     int? shadowScore,
     int? finalScore,
@@ -126,6 +133,7 @@ abstract class PlayerView
       '__className__': 'PlayerView',
       'id': id,
       'nickname': nickname,
+      if (team != null) 'team': team,
       'score': score,
       'shadowScore': shadowScore,
       'finalScore': finalScore,
@@ -146,6 +154,7 @@ abstract class PlayerView
       '__className__': 'PlayerView',
       'id': id,
       'nickname': nickname,
+      if (team != null) 'team': team,
       'score': score,
       'shadowScore': shadowScore,
       'finalScore': finalScore,
@@ -172,6 +181,7 @@ class _PlayerViewImpl extends PlayerView {
   _PlayerViewImpl({
     required int id,
     required String nickname,
+    String? team,
     required int score,
     required int shadowScore,
     required int finalScore,
@@ -186,6 +196,7 @@ class _PlayerViewImpl extends PlayerView {
   }) : super._(
          id: id,
          nickname: nickname,
+         team: team,
          score: score,
          shadowScore: shadowScore,
          finalScore: finalScore,
@@ -206,6 +217,7 @@ class _PlayerViewImpl extends PlayerView {
   PlayerView copyWith({
     int? id,
     String? nickname,
+    Object? team = _Undefined,
     int? score,
     int? shadowScore,
     int? finalScore,
@@ -221,6 +233,7 @@ class _PlayerViewImpl extends PlayerView {
     return PlayerView(
       id: id ?? this.id,
       nickname: nickname ?? this.nickname,
+      team: team is String? ? team : this.team,
       score: score ?? this.score,
       shadowScore: shadowScore ?? this.shadowScore,
       finalScore: finalScore ?? this.finalScore,

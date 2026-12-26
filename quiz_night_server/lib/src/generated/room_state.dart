@@ -25,6 +25,7 @@ abstract class RoomState
   RoomState._({
     required this.code,
     required this.status,
+    int? gameNumber,
     required this.round,
     required this.questionsPerRound,
     required this.finalistTarget,
@@ -32,6 +33,7 @@ abstract class RoomState
     required this.finalQuestionsPlayed,
     required this.eliminationRule,
     required this.wildcardUsed,
+    this.teams,
     bool? locked,
     this.sessionEndsAt,
     this.endReason,
@@ -43,17 +45,22 @@ abstract class RoomState
     required this.players,
     this.lastElimination,
     this.buzzerHolderId,
+    bool? secondChanceAvailable,
+    this.secondChanceWinnerId,
     this.buzzWinnerId,
     bool? showQuestionOnPhones,
     bool? remote,
     this.projectedSurvivors,
-  }) : locked = locked ?? false,
+  }) : gameNumber = gameNumber ?? 1,
+       locked = locked ?? false,
+       secondChanceAvailable = secondChanceAvailable ?? false,
        showQuestionOnPhones = showQuestionOnPhones ?? true,
        remote = remote ?? false;
 
   factory RoomState({
     required String code,
     required _ilj1at52.RoomStatus status,
+    int? gameNumber,
     required int round,
     required int questionsPerRound,
     required int finalistTarget,
@@ -61,6 +68,7 @@ abstract class RoomState
     required int finalQuestionsPlayed,
     required _ix1rmfwn.EliminationRule eliminationRule,
     required bool wildcardUsed,
+    List<String>? teams,
     bool? locked,
     DateTime? sessionEndsAt,
     _i1z47hfo.RoomEndReason? endReason,
@@ -72,6 +80,8 @@ abstract class RoomState
     required List<_ijz1mobl.PlayerView> players,
     _i044r49r.EliminationEvent? lastElimination,
     int? buzzerHolderId,
+    bool? secondChanceAvailable,
+    int? secondChanceWinnerId,
     int? buzzWinnerId,
     bool? showQuestionOnPhones,
     bool? remote,
@@ -84,6 +94,7 @@ abstract class RoomState
       status: _ilj1at52.RoomStatus.fromJson(
         (jsonSerialization['status'] as String),
       ),
+      gameNumber: jsonSerialization['gameNumber'] as int?,
       round: jsonSerialization['round'] as int,
       questionsPerRound: jsonSerialization['questionsPerRound'] as int,
       finalistTarget: jsonSerialization['finalistTarget'] as int,
@@ -95,6 +106,11 @@ abstract class RoomState
       wildcardUsed: _is.BoolJsonExtension.fromJson(
         jsonSerialization['wildcardUsed'],
       ),
+      teams: jsonSerialization['teams'] == null
+          ? null
+          : _izn0xfae.Protocol().deserialize<List<String>>(
+              jsonSerialization['teams'],
+            ),
       locked: jsonSerialization['locked'] == null
           ? null
           : _is.BoolJsonExtension.fromJson(jsonSerialization['locked']),
@@ -140,6 +156,12 @@ abstract class RoomState
               jsonSerialization['lastElimination'],
             ),
       buzzerHolderId: jsonSerialization['buzzerHolderId'] as int?,
+      secondChanceAvailable: jsonSerialization['secondChanceAvailable'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(
+              jsonSerialization['secondChanceAvailable'],
+            ),
+      secondChanceWinnerId: jsonSerialization['secondChanceWinnerId'] as int?,
       buzzWinnerId: jsonSerialization['buzzWinnerId'] as int?,
       showQuestionOnPhones: jsonSerialization['showQuestionOnPhones'] == null
           ? null
@@ -157,6 +179,9 @@ abstract class RoomState
 
   _ilj1at52.RoomStatus status;
 
+  /// Goes up with Play again; clients drop what they kept from the last game.
+  int gameNumber;
+
   int round;
 
   int questionsPerRound;
@@ -170,6 +195,9 @@ abstract class RoomState
   _ix1rmfwn.EliminationRule eliminationRule;
 
   bool wildcardUsed;
+
+  /// Team names in the host's order; null without teams.
+  List<String>? teams;
 
   /// Host has closed the room to new players.
   bool locked;
@@ -198,6 +226,12 @@ abstract class RoomState
 
   int? buzzerHolderId;
 
+  /// The host can run the Second Chance question now.
+  bool secondChanceAvailable;
+
+  /// Who won their way back into the final, once revealed.
+  int? secondChanceWinnerId;
+
   /// Finalist who answered the current final question correctly, if any.
   int? buzzWinnerId;
 
@@ -216,6 +250,7 @@ abstract class RoomState
   RoomState copyWith({
     String? code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? round,
     int? questionsPerRound,
     int? finalistTarget,
@@ -223,6 +258,7 @@ abstract class RoomState
     int? finalQuestionsPlayed,
     _ix1rmfwn.EliminationRule? eliminationRule,
     bool? wildcardUsed,
+    List<String>? teams,
     bool? locked,
     DateTime? sessionEndsAt,
     _i1z47hfo.RoomEndReason? endReason,
@@ -234,6 +270,8 @@ abstract class RoomState
     List<_ijz1mobl.PlayerView>? players,
     _i044r49r.EliminationEvent? lastElimination,
     int? buzzerHolderId,
+    bool? secondChanceAvailable,
+    int? secondChanceWinnerId,
     int? buzzWinnerId,
     bool? showQuestionOnPhones,
     bool? remote,
@@ -245,6 +283,7 @@ abstract class RoomState
       '__className__': 'RoomState',
       'code': code,
       'status': status.toJson(),
+      'gameNumber': gameNumber,
       'round': round,
       'questionsPerRound': questionsPerRound,
       'finalistTarget': finalistTarget,
@@ -252,6 +291,7 @@ abstract class RoomState
       'finalQuestionsPlayed': finalQuestionsPlayed,
       'eliminationRule': eliminationRule.toJson(),
       'wildcardUsed': wildcardUsed,
+      if (teams != null) 'teams': teams?.toJson(),
       'locked': locked,
       if (sessionEndsAt != null) 'sessionEndsAt': sessionEndsAt?.toJson(),
       if (endReason != null) 'endReason': endReason?.toJson(),
@@ -264,6 +304,9 @@ abstract class RoomState
       'players': players.toJson(valueToJson: (v) => v.toJson()),
       if (lastElimination != null) 'lastElimination': lastElimination?.toJson(),
       if (buzzerHolderId != null) 'buzzerHolderId': buzzerHolderId,
+      'secondChanceAvailable': secondChanceAvailable,
+      if (secondChanceWinnerId != null)
+        'secondChanceWinnerId': secondChanceWinnerId,
       if (buzzWinnerId != null) 'buzzWinnerId': buzzWinnerId,
       'showQuestionOnPhones': showQuestionOnPhones,
       'remote': remote,
@@ -277,6 +320,7 @@ abstract class RoomState
       '__className__': 'RoomState',
       'code': code,
       'status': status.toJson(),
+      'gameNumber': gameNumber,
       'round': round,
       'questionsPerRound': questionsPerRound,
       'finalistTarget': finalistTarget,
@@ -284,6 +328,7 @@ abstract class RoomState
       'finalQuestionsPlayed': finalQuestionsPlayed,
       'eliminationRule': eliminationRule.toJson(),
       'wildcardUsed': wildcardUsed,
+      if (teams != null) 'teams': teams?.toJson(),
       'locked': locked,
       if (sessionEndsAt != null) 'sessionEndsAt': sessionEndsAt?.toJson(),
       if (endReason != null) 'endReason': endReason?.toJson(),
@@ -297,6 +342,9 @@ abstract class RoomState
       if (lastElimination != null)
         'lastElimination': lastElimination?.toJsonForProtocol(),
       if (buzzerHolderId != null) 'buzzerHolderId': buzzerHolderId,
+      'secondChanceAvailable': secondChanceAvailable,
+      if (secondChanceWinnerId != null)
+        'secondChanceWinnerId': secondChanceWinnerId,
       if (buzzWinnerId != null) 'buzzWinnerId': buzzWinnerId,
       'showQuestionOnPhones': showQuestionOnPhones,
       'remote': remote,
@@ -316,6 +364,7 @@ class _RoomStateImpl extends RoomState {
   _RoomStateImpl({
     required String code,
     required _ilj1at52.RoomStatus status,
+    int? gameNumber,
     required int round,
     required int questionsPerRound,
     required int finalistTarget,
@@ -323,6 +372,7 @@ class _RoomStateImpl extends RoomState {
     required int finalQuestionsPlayed,
     required _ix1rmfwn.EliminationRule eliminationRule,
     required bool wildcardUsed,
+    List<String>? teams,
     bool? locked,
     DateTime? sessionEndsAt,
     _i1z47hfo.RoomEndReason? endReason,
@@ -334,6 +384,8 @@ class _RoomStateImpl extends RoomState {
     required List<_ijz1mobl.PlayerView> players,
     _i044r49r.EliminationEvent? lastElimination,
     int? buzzerHolderId,
+    bool? secondChanceAvailable,
+    int? secondChanceWinnerId,
     int? buzzWinnerId,
     bool? showQuestionOnPhones,
     bool? remote,
@@ -341,6 +393,7 @@ class _RoomStateImpl extends RoomState {
   }) : super._(
          code: code,
          status: status,
+         gameNumber: gameNumber,
          round: round,
          questionsPerRound: questionsPerRound,
          finalistTarget: finalistTarget,
@@ -348,6 +401,7 @@ class _RoomStateImpl extends RoomState {
          finalQuestionsPlayed: finalQuestionsPlayed,
          eliminationRule: eliminationRule,
          wildcardUsed: wildcardUsed,
+         teams: teams,
          locked: locked,
          sessionEndsAt: sessionEndsAt,
          endReason: endReason,
@@ -359,6 +413,8 @@ class _RoomStateImpl extends RoomState {
          players: players,
          lastElimination: lastElimination,
          buzzerHolderId: buzzerHolderId,
+         secondChanceAvailable: secondChanceAvailable,
+         secondChanceWinnerId: secondChanceWinnerId,
          buzzWinnerId: buzzWinnerId,
          showQuestionOnPhones: showQuestionOnPhones,
          remote: remote,
@@ -372,6 +428,7 @@ class _RoomStateImpl extends RoomState {
   RoomState copyWith({
     String? code,
     _ilj1at52.RoomStatus? status,
+    int? gameNumber,
     int? round,
     int? questionsPerRound,
     int? finalistTarget,
@@ -379,6 +436,7 @@ class _RoomStateImpl extends RoomState {
     int? finalQuestionsPlayed,
     _ix1rmfwn.EliminationRule? eliminationRule,
     bool? wildcardUsed,
+    Object? teams = _Undefined,
     bool? locked,
     Object? sessionEndsAt = _Undefined,
     Object? endReason = _Undefined,
@@ -390,6 +448,8 @@ class _RoomStateImpl extends RoomState {
     List<_ijz1mobl.PlayerView>? players,
     Object? lastElimination = _Undefined,
     Object? buzzerHolderId = _Undefined,
+    bool? secondChanceAvailable,
+    Object? secondChanceWinnerId = _Undefined,
     Object? buzzWinnerId = _Undefined,
     bool? showQuestionOnPhones,
     bool? remote,
@@ -398,6 +458,7 @@ class _RoomStateImpl extends RoomState {
     return RoomState(
       code: code ?? this.code,
       status: status ?? this.status,
+      gameNumber: gameNumber ?? this.gameNumber,
       round: round ?? this.round,
       questionsPerRound: questionsPerRound ?? this.questionsPerRound,
       finalistTarget: finalistTarget ?? this.finalistTarget,
@@ -405,6 +466,9 @@ class _RoomStateImpl extends RoomState {
       finalQuestionsPlayed: finalQuestionsPlayed ?? this.finalQuestionsPlayed,
       eliminationRule: eliminationRule ?? this.eliminationRule,
       wildcardUsed: wildcardUsed ?? this.wildcardUsed,
+      teams: teams is List<String>?
+          ? teams
+          : this.teams?.map((e0) => e0).toList(),
       locked: locked ?? this.locked,
       sessionEndsAt: sessionEndsAt is DateTime?
           ? sessionEndsAt
@@ -432,6 +496,11 @@ class _RoomStateImpl extends RoomState {
       buzzerHolderId: buzzerHolderId is int?
           ? buzzerHolderId
           : this.buzzerHolderId,
+      secondChanceAvailable:
+          secondChanceAvailable ?? this.secondChanceAvailable,
+      secondChanceWinnerId: secondChanceWinnerId is int?
+          ? secondChanceWinnerId
+          : this.secondChanceWinnerId,
       buzzWinnerId: buzzWinnerId is int? ? buzzWinnerId : this.buzzWinnerId,
       showQuestionOnPhones: showQuestionOnPhones ?? this.showQuestionOnPhones,
       remote: remote ?? this.remote,

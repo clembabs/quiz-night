@@ -16,10 +16,12 @@ room:
   - rejoin:
   - leaveRoom:
   - endGame:
+  - playAgain:
   - startGame:
   - nextQuestion:
   - reveal:
   - endRound:
+  - startSecondChance:
   - useWildcard:
   - setLocked:
   - removePlayer:

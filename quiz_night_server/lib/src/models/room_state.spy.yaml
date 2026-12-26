@@ -3,6 +3,8 @@ class: RoomState
 fields:
   code: String
   status: RoomStatus
+  ### Goes up with Play again; clients drop what they kept from the last game.
+  gameNumber: int, default=1
   round: int
   questionsPerRound: int
   finalistTarget: int
@@ -10,6 +12,8 @@ fields:
   finalQuestionsPlayed: int
   eliminationRule: EliminationRule
   wildcardUsed: bool
+  ### Team names in the host's order; null without teams.
+  teams: List<String>?
   ### Host has closed the room to new players.
   locked: bool, default=false
   ### When the 30-minute game ends (server clock); null if not running.
@@ -26,6 +30,10 @@ fields:
   players: List<PlayerView>
   lastElimination: EliminationEvent?
   buzzerHolderId: int?
+  ### The host can run the Second Chance question now.
+  secondChanceAvailable: bool, default=false
+  ### Who won their way back into the final, once revealed.
+  secondChanceWinnerId: int?
   ### Finalist who answered the current final question correctly, if any.
   buzzWinnerId: int?
   ### Whether phones show the question text (host setting).

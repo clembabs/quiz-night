@@ -16,6 +16,7 @@ import '../room_cubit.dart';
 import '../round/host_step_button.dart';
 import 'remove_player.dart';
 import '../round_logic.dart';
+import '../teams/team_logic.dart';
 import '../../../widgets/layout/app_scroll.dart';
 
 /// The projector lobby: code + QR on the left, players arriving on the right.
@@ -87,6 +88,31 @@ class HostLobby extends StatelessWidget {
     final byJoin = [...room.players]..sort((a, b) => a.id.compareTo(b.id));
     final shown = byJoin.take(maxChips).toList();
     final portrait = HostLayout.isPortrait(context);
+    Widget chips(
+      List<PlayerView> players, {
+      int more = 0,
+      double height = 80,
+      double gap = 16,
+    }) => Wrap(
+      spacing: gap,
+      runSpacing: gap,
+      children: [
+        for (final p in players)
+          ConstrainedBox(
+            // Two a row on a phone.
+            constraints: BoxConstraints(maxWidth: portrait ? 350 : 420),
+            child: _PopIn(
+              key: ValueKey(p.id),
+              child: PlayerChip(
+                nickname: p.nickname,
+                height: height,
+                onRemove: () => confirmRemovePlayer(context, p),
+              ),
+            ),
+          ),
+        if (more > 0) MoreChip(count: more, height: height),
+      ],
+    );
     final qr = Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -215,29 +241,56 @@ class HostLobby extends StatelessWidget {
           else
             Expanded(
               child: AppScroll(
-                child: Wrap(
-                  spacing: 16,
-                  runSpacing: 16,
-                  children: [
-                    for (final p in shown)
-                      ConstrainedBox(
-                        // Two a row on a phone.
-                        constraints: BoxConstraints(
-                          maxWidth: portrait ? 350 : 420,
-                        ),
-                        child: _PopIn(
-                          key: ValueKey(p.id),
-                          child: PlayerChip(
-                            nickname: p.nickname,
-                            height: 80,
-                            onRemove: () => confirmRemovePlayer(context, p),
-                          ),
+                child: room.teams == null
+                    ? chips(
+                        shown,
+                        more: count - shown.length,
+                      )
+                    : LayoutBuilder(
+                        // Two teams side by side on the projector, so more
+                        // of them show without scrolling.
+                        builder: (context, box) => Wrap(
+                          spacing: 32,
+                          runSpacing: 20,
+                          children: [
+                            for (final team in teamStandings(
+                              room,
+                              byRank: false,
+                            ))
+                              SizedBox(
+                                width: portrait
+                                    ? box.maxWidth
+                                    : (box.maxWidth - 32) / 2,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${team.name} · ${team.joined}',
+                                      key: Key('lobby.team.${team.name}'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppProjectorText.title.copyWith(
+                                        fontSize: 30,
+                                        color: team.joined == 0
+                                            ? AppColors.muted
+                                            : AppColors.gold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    chips(
+                                      [
+                                        for (final p in byJoin)
+                                          if (p.team == team.name) p,
+                                      ],
+                                      height: 52,
+                                      gap: 10,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    if (count > shown.length)
-                      MoreChip(count: count - shown.length, height: 80),
-                  ],
-                ),
               ),
             ),
           SizedBox(height: portrait ? 12 : 24),

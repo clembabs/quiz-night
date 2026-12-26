@@ -50,6 +50,7 @@ void main() {
       cubit.nextQuestion,
       cubit.endRound,
       cubit.leave,
+      cubit.playAgain,
     ]) {
       when(action).thenAnswer((_) async {});
     }
@@ -107,6 +108,9 @@ void main() {
 
       await t.tap(find.byKey(const Key('rule.suddenDeath')));
       verify(() => setup.setRule(EliminationRule.suddenDeath)).called(1);
+      await t.ensureVisible(
+        find.byKey(const Key('pick.Questions per round.8')),
+      );
       await t.tap(find.byKey(const Key('pick.Questions per round.8')));
       verify(() => setup.setQuestionsPerRound(8)).called(1);
       await t.tap(find.byKey(const Key('pick.Finalists.4')));
@@ -121,6 +125,31 @@ void main() {
       await t.ensureVisible(find.byKey(const Key('setup.where.remote')));
       await t.tap(find.byKey(const Key('setup.where.remote')));
       verify(() => setup.setRemote(true)).called(1);
+    });
+
+    testWidgets('when picking teams then the count and shuffle reach the '
+        'cubit', (t) async {
+      await pumpSetup(t);
+      expect(find.byKey(const Key('setup.teams.names')), findsNothing);
+      await t.tap(find.byKey(const Key('setup.teams.on')));
+      verify(() => setup.setTeamMode(true)).called(1);
+
+      when(() => setup.state).thenReturn(
+        const HostSetupState(
+          teamMode: true,
+          teamNames: ['Lions', 'Sharks', 'Wolves', 'Eagles'],
+        ),
+      );
+      await t.pumpWidget(const SizedBox());
+      await pumpSetup(t);
+      for (final name in ['Lions', 'Sharks', 'Wolves']) {
+        expect(find.text(name), findsOneWidget);
+      }
+      expect(find.text('Eagles'), findsNothing);
+      await t.tap(find.byKey(const Key('pick.How many teams.4')));
+      verify(() => setup.setTeamCount(4)).called(1);
+      await t.tap(find.byKey(const Key('setup.teams.shuffle')));
+      verify(() => setup.shuffleTeams()).called(1);
     });
 
     testWidgets('when creating then the cubit creates the room', (t) async {
@@ -760,6 +789,12 @@ void main() {
       expect(find.text('1 of 2'), findsOneWidget);
       expect(find.text('spectators backed Ada'), findsOneWidget);
       expect(find.text('Shadow champion: Dee (900)'), findsOneWidget);
+      await t.tap(find.byKey(const Key('podium.playAgain')));
+      await t.pumpAndSettle();
+      verifyNever(() => cubit.playAgain());
+      await t.tap(find.byKey(const Key('podium.playAgain.confirm')));
+      await t.pumpAndSettle();
+      verify(() => cubit.playAgain()).called(1);
       await t.tap(find.text('End and leave'));
       verify(() => cubit.leave()).called(1);
     });

@@ -14,6 +14,7 @@ import '../final/result_summary.dart';
 import '../room_cubit.dart';
 import '../round_logic.dart';
 import '../standings_logic.dart';
+import '../teams/team_board.dart';
 import 'result_card.dart';
 
 /// The phone at the end: placement, title, the winner and who you backed.
@@ -157,6 +158,7 @@ class PhonePlacement extends StatelessWidget {
                             style: AppTextStyles.bodySoft,
                           ),
                         ),
+                        TeamLine(room: room, me: me),
                         // No podium on a shared screen: the top three here.
                         if (room.remote) ...[
                           const SizedBox(height: 20),
@@ -169,6 +171,16 @@ class PhonePlacement extends StatelessWidget {
               ),
             ),
           ),
+          // The host is still here, so another game may follow.
+          if (!hostGoneAtEnd(room)) ...[
+            Text(
+              'Stay here: if the host plays again, you are in.',
+              key: const Key('placement.stay'),
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodySoft.copyWith(fontSize: 14),
+            ),
+            const SizedBox(height: 12),
+          ],
           SizedBox(
             height: 56,
             child: FilledButton(

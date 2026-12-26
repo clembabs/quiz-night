@@ -41,6 +41,12 @@ bool closedBeforeStart(RoomState room) =>
         room.endReason == RoomEndReason.hostLeft) &&
     room.round == 0;
 
+/// Nobody is left at the big screen to start another game.
+bool hostGoneAtEnd(RoomState room) =>
+    room.hostAwayUntil != null ||
+    room.endReason == RoomEndReason.hostLeft ||
+    room.endReason == RoomEndReason.inactive;
+
 /// Why the results are "so far", for the podium and phones.
 String? endNoticeFor(RoomState room) => switch (room.endReason) {
   RoomEndReason.timeUp =>

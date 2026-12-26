@@ -13,7 +13,8 @@ abstract final class Limits {
   static const joinRoom = RateLimit('joinRoom', 60, Duration(minutes: 1));
 
   /// Joins per room from any address: stops a script flooding a known code.
-  static const joinPerRoom = RateLimit('joinPerRoom', 20, Duration(minutes: 1));
+  /// Two per seat: in a room with teams, the first call fetches the teams.
+  static const joinPerRoom = RateLimit('joinPerRoom', 40, Duration(minutes: 1));
 
   /// Wrong codes per address: over 6 a minute blocks 5 minutes, making 4-digit
   /// code guessing impractical while real typos stay well under.

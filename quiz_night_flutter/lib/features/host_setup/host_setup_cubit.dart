@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quiz_night_client/quiz_night_client.dart';
@@ -6,6 +8,7 @@ import '../../data/app_failure.dart';
 import '../../data/room_repositories.dart';
 import '../../data/seat.dart';
 import '../../data/seat_repository.dart';
+import 'team_sets.dart';
 
 /// Allowed ranges for the host's settings.
 abstract final class HostSetupLimits {
@@ -13,11 +16,13 @@ abstract final class HostSetupLimits {
   static const questionsChoices = [3, 5, 8, 10];
   static const finalistChoices = [2, 3, 4];
   static const secondsChoices = [15, 20, 30];
+  static const teamChoices = [2, 3, 4, 6, 8];
 
   static const questionsPerRound = (min: 1, max: 10);
   static const finalists = (min: 2, max: 5);
   static const rounds = (min: 1, max: 6);
   static const seconds = (min: 10, max: 60, step: 5);
+  static const teams = (min: 2, max: 8);
 }
 
 class HostSetupState extends Equatable {
@@ -35,6 +40,14 @@ class HostSetupState extends Equatable {
 
   /// No new players once the host presses Start.
   final bool lockOnStart;
+
+  /// Players pick one of [teams] when joining.
+  final bool teamMode;
+  final int teamCount;
+
+  /// The dealt set of names; the first [teamCount] are in the game, so
+  /// changing the count keeps the names already shown.
+  final List<String> teamNames;
   final bool submitting;
   final String? error;
 
@@ -50,6 +63,9 @@ class HostSetupState extends Equatable {
     this.showQuestionOnPhones = true,
     this.remote = false,
     this.lockOnStart = false,
+    this.teamMode = false,
+    this.teamCount = 3,
+    this.teamNames = const [],
     this.submitting = false,
     this.error,
     this.seat,
@@ -64,6 +80,9 @@ class HostSetupState extends Equatable {
     bool? showQuestionOnPhones,
     bool? remote,
     bool? lockOnStart,
+    bool? teamMode,
+    int? teamCount,
+    List<String>? teamNames,
   }) => HostSetupState(
     rule: rule ?? this.rule,
     questionsPerRound: questionsPerRound ?? this.questionsPerRound,
@@ -73,6 +92,9 @@ class HostSetupState extends Equatable {
     showQuestionOnPhones: showQuestionOnPhones ?? this.showQuestionOnPhones,
     remote: remote ?? this.remote,
     lockOnStart: lockOnStart ?? this.lockOnStart,
+    teamMode: teamMode ?? this.teamMode,
+    teamCount: teamCount ?? this.teamCount,
+    teamNames: teamNames ?? this.teamNames,
   );
 
   HostSetupState withStatus({
@@ -88,10 +110,15 @@ class HostSetupState extends Equatable {
     showQuestionOnPhones: showQuestionOnPhones,
     remote: remote,
     lockOnStart: lockOnStart,
+    teamMode: teamMode,
+    teamCount: teamCount,
+    teamNames: teamNames,
     submitting: submitting,
     error: error,
     seat: seat,
   );
+
+  List<String> get teams => teamNames.take(teamCount).toList();
 
   RoomConfig toConfig({PackDraft? pack}) => RoomConfig(
     packId: pack?.packId,
@@ -104,6 +131,7 @@ class HostSetupState extends Equatable {
     showQuestionOnPhones: remote || showQuestionOnPhones,
     remote: remote,
     lockOnStart: lockOnStart,
+    teams: teamMode ? teams : null,
   );
 
   @override
@@ -116,6 +144,9 @@ class HostSetupState extends Equatable {
     showQuestionOnPhones,
     remote,
     lockOnStart,
+    teamMode,
+    teamCount,
+    teamNames,
     submitting,
     error,
     seat,
@@ -136,8 +167,11 @@ class SummaryItem extends Equatable {
 class HostSetupCubit extends Cubit<HostSetupState> {
   final LobbyRepository _lobby;
   final SeatRepository _seats;
+  final Random _random;
 
-  HostSetupCubit(this._lobby, this._seats) : super(const HostSetupState());
+  HostSetupCubit(this._lobby, this._seats, {Random? random})
+    : _random = random ?? Random(),
+      super(const HostSetupState());
 
   void setRule(EliminationRule rule) => emit(state.copyWith(rule: rule));
 
@@ -168,6 +202,26 @@ class HostSetupCubit extends Cubit<HostSetupState> {
 
   void setLockOnStart(bool lock) => emit(state.copyWith(lockOnStart: lock));
 
+  /// Turning teams on deals the first set of names.
+  void setTeamMode(bool on) => emit(
+    state.copyWith(
+      teamMode: on,
+      teamNames: on && state.teamNames.isEmpty ? TeamSets.deal(_random) : null,
+    ),
+  );
+
+  void setTeamCount(int v) {
+    final l = HostSetupLimits.teams;
+    emit(state.copyWith(teamCount: v.clamp(l.min, l.max)));
+  }
+
+  /// Swaps the names for a different set.
+  void shuffleTeams() => emit(
+    state.copyWith(
+      teamNames: TeamSets.deal(_random, current: state.teamNames),
+    ),
+  );
+
   /// What each choice means for the game, for the summary panel.
   List<SummaryItem> get summary {
     final s = state;
@@ -184,6 +238,12 @@ class HostSetupCubit extends Cubit<HostSetupState> {
               'Everyone in the room',
               'Questions and the cut play on your big screen; phones answer.',
             ),
+      if (s.teamMode)
+        SummaryItem(
+          '${s.teamCount} teams',
+          '${s.teams.join(', ')}. The team with the most players still in '
+              'leads; average points break a tie.',
+        ),
       switch (s.rule) {
         EliminationRule.bottomPercent => const SummaryItem(
           'Bottom 30%',

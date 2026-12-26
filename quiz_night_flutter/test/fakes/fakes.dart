@@ -67,6 +67,7 @@ PlayerView player(
   bool lockedOut = false,
   int? backedPlayerId,
   String? exitLine,
+  String? team,
 }) => PlayerView(
   id: id,
   nickname: nickname,
@@ -80,6 +81,7 @@ PlayerView player(
   lastPoints: lastPoints,
   lockedOut: lockedOut,
   exitLine: exitLine,
+  team: team,
 );
 
 /// A four-option round question; "Paris" (index 1) is correct once [revealed].

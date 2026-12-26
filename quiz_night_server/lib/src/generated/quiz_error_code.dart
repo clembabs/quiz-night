@@ -27,7 +27,8 @@ enum QuizErrorCode implements _is.SerializableModel {
   roomFull,
   roomLocked,
   aiUnavailable,
-  generationFailed;
+  generationFailed,
+  teamRequired;
 
   static QuizErrorCode fromJson(String name) {
     switch (name) {
@@ -61,6 +62,8 @@ enum QuizErrorCode implements _is.SerializableModel {
         return QuizErrorCode.aiUnavailable;
       case 'generationFailed':
         return QuizErrorCode.generationFailed;
+      case 'teamRequired':
+        return QuizErrorCode.teamRequired;
       default:
         throw ArgumentError(
           'Value "$name" cannot be converted to "QuizErrorCode"',

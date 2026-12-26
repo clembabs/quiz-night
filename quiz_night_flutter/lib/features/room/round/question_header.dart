@@ -12,6 +12,7 @@ class QuestionHeader extends StatelessWidget {
   static String textFor(RoomState room) {
     final q = room.question;
     if (q == null) return 'ROUND ${room.round}';
+    if (q.isSecondChance) return 'SECOND CHANCE · FOR A PLACE IN THE FINAL';
     if (q.isFinal) {
       return 'FINAL · QUESTION ${q.indexInRound} OF ${room.finalQuestionCount}';
     }

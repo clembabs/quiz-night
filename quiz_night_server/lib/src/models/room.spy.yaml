@@ -4,6 +4,8 @@ fields:
   code: String
   hostToken: String?, scope=serverOnly
   status: RoomStatus, default=lobby
+  ### Which game this is; Play again starts the next one in the same room.
+  gameNumber: int, default=1
   currentRound: int, default=0
   ### Question index within the round (1-based; 0 = none yet).
   currentQuestionIndex: int, default=0
@@ -21,6 +23,8 @@ fields:
   remote: bool, default=false
   ### Lock to new players when the host presses Start.
   lockOnStart: bool, default=false
+  ### Team names players pick from; null when everyone plays for themselves.
+  teams: List<String>?
   wildcardUsed: bool, default=false
   ### Host has closed the room to new players.
   locked: bool, default=false
@@ -31,6 +35,10 @@ fields:
   lastCutRound: int, default=0
   finalQuestionsPlayed: int, default=0
   buzzerHolderId: int?
+  ### The Second Chance question has been played; once per game.
+  secondChanceUsed: bool, default=false
+  ### The knocked-out player who won it and joined the finalists.
+  secondChanceWinnerId: int?
   lastElimination: EliminationEvent?
   createdAt: DateTime, default=now
   ### When the host started the game; the 30-minute game clock runs from here.

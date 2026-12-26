@@ -10,6 +10,7 @@ import '../security/tokens.dart';
 import 'cut_logic.dart';
 import 'nickname.dart';
 import 'question_bank.dart';
+import 'team_names.dart';
 
 /// Grace after the deadline to absorb network latency; server clock only.
 const answerGrace = Duration(milliseconds: 500);
@@ -127,6 +128,7 @@ class RoomService {
     RoomConfig config,
   ) async {
     _validateConfig(config);
+    final teams = TeamNames.validate(config.teams);
     // Only the host who generated a pack holds its token.
     final packId = await QuestionPacks.verifyForRoom(
       session,
@@ -157,6 +159,7 @@ class RoomService {
           showQuestionOnPhones: config.remote || config.showQuestionOnPhones,
           remote: config.remote,
           lockOnStart: config.lockOnStart,
+          teams: teams,
           packId: packId,
         ),
       );
@@ -199,8 +202,9 @@ class RoomService {
   static Future<JoinResult> joinRoom(
     Session session,
     String code,
-    String nickname,
-  ) async {
+    String nickname, {
+    String? team,
+  }) async {
     final name = Nickname.clean(nickname);
     if (name.isEmpty || name.length > Nickname.maxLength) {
       throw _error(
@@ -242,6 +246,15 @@ class RoomService {
       if (players.any((p) => p.nickname.toLowerCase() == name.toLowerCase())) {
         throw _error(QuizErrorCode.nicknameTaken, 'That nickname is taken');
       }
+      // Last, so picking a team is the only thing left to do.
+      final teams = room.teams;
+      if (teams != null && !teams.contains(team)) {
+        throw QuizException(
+          code: QuizErrorCode.teamRequired,
+          message: 'Pick your team to join',
+          teams: teams,
+        );
+      }
       // Late joiners play until the first cut; after it (or in the final)
       // they would be cut at once, so they watch as spectators instead.
       // eliminatedInRound 0 marks "joined late", not "knocked out".
@@ -254,6 +267,7 @@ class RoomService {
         Player(
           roomId: room.id!,
           nickname: name,
+          team: teams == null ? null : team,
           token: token,
           status: spectator ? PlayerStatus.eliminated : PlayerStatus.active,
           eliminatedInRound: spectator ? 0 : null,
@@ -322,6 +336,7 @@ class RoomService {
   }
 
   /// The host tapped Stop hosting: no one is coming back, so end it now.
+  /// A finished game keeps its result; players just see the host is gone.
   static Future<void> endGame(
     Session session,
     String code,
@@ -335,11 +350,16 @@ class RoomService {
         tx: tx,
         lock: true,
       );
-      if (room.status == RoomStatus.finished) return null;
-      await Room.db.updateRow(session, _ended(room), transaction: tx);
-      return room.id;
+      await Room.db.updateRow(
+        session,
+        room.status == RoomStatus.finished
+            ? room.copyWith(hostAwaySince: DateTime.now().toUtc())
+            : _ended(room),
+        transaction: tx,
+      );
+      return room.id!;
     });
-    if (roomId != null) await _broadcast(session, roomId);
+    await _broadcast(session, roomId);
   }
 
   /// [room] finished because its host left; scores stay for the results.
@@ -350,6 +370,98 @@ class RoomService {
     questionEndsAt: null,
     buzzerHolderId: null,
   );
+
+  /// Play again: a finished game's room goes back to its lobby with the same
+  /// code, settings and players, so nobody has to join again. Players who left
+  /// are dropped. Asked questions stay, so the next game gets fresh ones.
+  static Future<void> playAgain(
+    Session session,
+    String code,
+    String hostToken,
+  ) async {
+    final roomId = await session.db.transaction((tx) async {
+      final room = await _hostRoom(
+        session,
+        code,
+        hostToken,
+        tx: tx,
+        lock: true,
+      );
+      // A second tap: already back in the lobby.
+      if (room.status == RoomStatus.lobby && room.gameNumber > 1) return null;
+      if (room.status != RoomStatus.finished || room.startedAt == null) {
+        throw _error(QuizErrorCode.invalidState, 'The game is not over yet');
+      }
+      await Player.db.deleteWhere(
+        session,
+        where: (t) => t.roomId.equals(room.id!) & t.leftAt.notEquals(null),
+        transaction: tx,
+      );
+      final players = await Player.db.find(
+        session,
+        where: (t) => t.roomId.equals(room.id!),
+        transaction: tx,
+      );
+      if (players.isNotEmpty) {
+        await Player.db.update(
+          session,
+          [
+            for (final p in players)
+              p.copyWith(
+                score: 0,
+                shadowScore: 0,
+                finalScore: 0,
+                totalCorrectAnswerMs: 0,
+                status: PlayerStatus.active,
+                eliminatedInRound: null,
+                backedPlayerId: null,
+                exitLine: null,
+              ),
+          ],
+          // Not leftAt: someone may be leaving at this very moment.
+          columns: (t) => [
+            t.score,
+            t.shadowScore,
+            t.finalScore,
+            t.totalCorrectAnswerMs,
+            t.status,
+            t.eliminatedInRound,
+            t.backedPlayerId,
+            t.exitLine,
+          ],
+          transaction: tx,
+        );
+      }
+      await Room.db.updateRow(
+        session,
+        room.copyWith(
+          status: RoomStatus.lobby,
+          gameNumber: room.gameNumber + 1,
+          currentRound: 0,
+          currentQuestionIndex: 0,
+          currentQuestionId: null,
+          wildcardUsed: false,
+          // Locked by Start, not by hand: open again until the next Start.
+          locked: room.locked && !room.lockOnStart,
+          startingPlayerCount: null,
+          questionStartedAt: null,
+          questionEndsAt: null,
+          lastCutRound: 0,
+          finalQuestionsPlayed: 0,
+          buzzerHolderId: null,
+          secondChanceUsed: false,
+          secondChanceWinnerId: null,
+          lastElimination: null,
+          startedAt: null,
+          hostAwaySince: null,
+          endReason: null,
+        ),
+        transaction: tx,
+      );
+      return room.id;
+    });
+    if (roomId != null) await _broadcast(session, roomId);
+  }
 
   // ------------------------------------------------------------ host flow
 
@@ -404,6 +516,10 @@ class RoomService {
             transaction: tx,
           );
         }
+        return _startQuestion(session, tx, room, isFinal: true);
+      }
+      if (room.status == RoomStatus.reveal &&
+          (current?.isSecondChance ?? false)) {
         return _startQuestion(session, tx, room, isFinal: true);
       }
       if (room.status == RoomStatus.reveal) {
@@ -536,6 +652,59 @@ class RoomService {
     await _broadcast(session, roomId);
     // After the broadcast, so the reveal starts while the lines are written.
     await _writeExitLines(session, roomId);
+  }
+
+  /// Whether [p] plays the Second Chance: knocked out and still here. Late
+  /// joiners never played a round, so they can't win a place in the final.
+  static bool _playsSecondChance(Player p) =>
+      p.status == PlayerStatus.eliminated &&
+      (p.eliminatedInRound ?? 0) > 0 &&
+      p.leftAt == null;
+
+  /// The finalists are known, the final hasn't begun, and someone is waiting
+  /// for a way back.
+  static bool _secondChanceAvailable(Room room, List<Player> players) =>
+      room.status == RoomStatus.elimination &&
+      (room.lastElimination?.finalistsDecided ?? false) &&
+      !room.secondChanceUsed &&
+      room.finalQuestionsPlayed == 0 &&
+      players.any(_playsSecondChance);
+
+  /// Asks the knocked-out players one question: the fastest right answer joins
+  /// the finalists as an extra one. Once per game, before the final.
+  static Future<void> startSecondChance(
+    Session session,
+    String code,
+    String hostToken,
+  ) async {
+    final room = await session.db.transaction((tx) async {
+      final room = await _hostRoom(
+        session,
+        code,
+        hostToken,
+        tx: tx,
+        lock: true,
+      );
+      final players = await Player.db.find(
+        session,
+        where: (t) => t.roomId.equals(room.id!),
+        transaction: tx,
+      );
+      if (!_secondChanceAvailable(room, players)) {
+        throw _error(
+          QuizErrorCode.invalidState,
+          'Second Chance runs once, between the last cut and the final',
+        );
+      }
+      return _startQuestion(
+        session,
+        tx,
+        room.copyWith(secondChanceUsed: true),
+        isFinal: false,
+        isSecondChance: true,
+      );
+    });
+    await _afterQuestionStarted(session, room);
   }
 
   /// Rescues one eliminated player, once per game, before the final starts.
@@ -722,7 +891,7 @@ class RoomService {
     int choiceIndex,
   ) async {
     final now = DateTime.now().toUtc();
-    final (roomId, isShadow) = await session.db.transaction((tx) async {
+    final (roomId, isShadow, counts) = await session.db.transaction((tx) async {
       // Row lock serialises answers, so double taps can't answer twice.
       final player = await _playerByToken(
         session,
@@ -768,6 +937,27 @@ class RoomService {
       if (existing > 0) {
         throw _error(QuizErrorCode.alreadyAnswered, 'Already answered');
       }
+      if (question.isSecondChance) {
+        if (!_playsSecondChance(player)) {
+          throw _error(
+            QuizErrorCode.notAllowed,
+            'This one is for the knocked-out players',
+          );
+        }
+        // One place is at stake: no answer may slip in while the reveal is
+        // picking the winner. Locked only now, after the checks above, so it
+        // can't deadlock with the reveal updating the winner's row.
+        final locked = await Room.db.findById(
+          session,
+          room.id!,
+          transaction: tx,
+          lockMode: LockMode.forUpdate,
+        );
+        if (locked?.status != RoomStatus.question ||
+            locked?.currentQuestionId != questionId) {
+          throw _error(QuizErrorCode.tooLate, 'This question is closed');
+        }
+      }
 
       final isShadow = player.status != PlayerStatus.active;
       final correct = choiceIndex == question.correctIndex;
@@ -806,12 +996,12 @@ class RoomService {
               ),
         transaction: tx,
       );
-      return (room.id!, isShadow);
+      return (room.id!, isShadow, !isShadow || question.isSecondChance);
     });
 
-    // Reveal early once every active player has answered.
+    // Reveal early once everyone the question is for has answered.
     final revealed =
-        !isShadow && await _revealIfAllAnswered(session, roomId, questionId);
+        counts && await _revealIfAllAnswered(session, roomId, questionId);
     if (!revealed) await _broadcast(session, roomId);
     return AnswerResult(accepted: true, isShadow: isShadow);
   }
@@ -1062,12 +1252,28 @@ class RoomService {
         : BankQuestion(next.text, next.options, next.correctIndex);
   }
 
+  /// Every question was asked (several games in one room): the few asked
+  /// longest ago, so a game doesn't repeat its own.
+  static List<BankQuestion> _longestUnused(
+    List<BankQuestion> bank,
+    List<Question> used,
+  ) {
+    final lastAsked = <String, int>{};
+    for (final q in used) {
+      lastAsked[q.text] = max(lastAsked[q.text] ?? 0, q.orderIndex);
+    }
+    final oldestFirst = bank.toList()
+      ..sort((a, b) => lastAsked[a.text]!.compareTo(lastAsked[b.text]!));
+    return oldestFirst.take(3).toList();
+  }
+
   /// Inserts the next question and puts the room into answering state.
   static Future<Room> _startQuestion(
     Session session,
     Transaction tx,
     Room room, {
     required bool isFinal,
+    bool isSecondChance = false,
   }) async {
     final used = await Question.db.find(
       session,
@@ -1089,20 +1295,24 @@ class RoomService {
     } else {
       final bank = isFinal ? finalQuestions : roundQuestions;
       var fresh = bank.where((q) => !usedTexts.contains(q.text)).toList();
-      if (fresh.isEmpty) fresh = bank.toList();
+      if (fresh.isEmpty) fresh = _longestUnused(bank, used);
       pick = fresh[_random.nextInt(fresh.length)];
     }
 
     final indexInRound = isFinal
         ? room.finalQuestionsPlayed + 1
+        : isSecondChance
+        ? room.currentQuestionIndex
         : room.currentQuestionIndex + 1;
     final question = await Question.db.insertRow(
       session,
       Question(
         roomId: room.id!,
         orderIndex: used.length + 1,
-        round: isFinal ? 0 : room.currentRound,
+        gameNumber: room.gameNumber,
+        round: isFinal || isSecondChance ? 0 : room.currentRound,
         isFinal: isFinal,
+        isSecondChance: isSecondChance,
         text: pick.text,
         options: pick.options,
         correctIndex: pick.correctIndex,
@@ -1194,7 +1404,10 @@ class RoomService {
         status: RoomStatus.reveal,
         buzzerHolderId: null,
       );
-      if (room.status == RoomStatus.question &&
+      final question = await _currentQuestion(session, room, tx: tx);
+      if (question?.isSecondChance ?? false) {
+        updated = await _applySecondChance(session, tx, updated, questionId);
+      } else if (room.status == RoomStatus.question &&
           room.eliminationRule == EliminationRule.suddenDeath) {
         updated = await _applySuddenDeath(session, tx, updated, questionId);
       }
@@ -1227,6 +1440,7 @@ class RoomService {
       session,
       where: (t) =>
           t.roomId.equals(roomId) &
+          t.gameNumber.equals(room.gameNumber) &
           t.round.equals(room.currentRound) &
           t.isFinal.equals(false),
       orderBy: (t) => t.orderIndex,
@@ -1278,6 +1492,47 @@ class RoomService {
       missedQuestion: missed?.text,
       missedAnswer: missed?.options[missed.correctIndex],
     );
+  }
+
+  /// Sends the fastest right answer to the final, if there was one.
+  static Future<Room> _applySecondChance(
+    Session session,
+    Transaction tx,
+    Room room,
+    int questionId,
+  ) async {
+    final correct = await Answer.db.find(
+      session,
+      where: (t) => t.questionId.equals(questionId) & t.isCorrect.equals(true),
+      transaction: tx,
+    );
+    // Same millisecond: whoever's answer the server stored first.
+    correct.sort((a, b) {
+      final byTime = a.elapsedMs.compareTo(b.elapsedMs);
+      return byTime != 0 ? byTime : a.id!.compareTo(b.id!);
+    });
+    for (final answer in correct) {
+      final player = await Player.db.findById(
+        session,
+        answer.playerId,
+        transaction: tx,
+        lockMode: LockMode.forUpdate,
+      );
+      // Left, or rescued by the wildcard, since answering: the next one.
+      if (player == null || !_playsSecondChance(player)) continue;
+      await Player.db.updateRow(
+        session,
+        player.copyWith(
+          status: PlayerStatus.finalist,
+          eliminatedInRound: null,
+          backedPlayerId: null,
+          exitLine: null,
+        ),
+        transaction: tx,
+      );
+      return room.copyWith(secondChanceWinnerId: player.id);
+    }
+    return room;
   }
 
   static Future<Room> _applySuddenDeath(
@@ -1334,20 +1589,22 @@ class RoomService {
     int roomId,
     int questionId,
   ) async {
+    final question = await Question.db.findById(session, questionId);
+    final secondChance = question?.isSecondChance ?? false;
     // Players who left are not waited for.
-    final playing = await Player.db.find(
+    final here = await Player.db.find(
       session,
-      where: (t) =>
-          t.roomId.equals(roomId) &
-          t.status.equals(PlayerStatus.active) &
-          t.leftAt.equals(null),
+      where: (t) => t.roomId.equals(roomId) & t.leftAt.equals(null),
     );
+    final playing = secondChance
+        ? here.where(_playsSecondChance).toList()
+        : here.where((p) => p.status == PlayerStatus.active).toList();
     if (playing.isEmpty) return false;
     final answered = await Answer.db.count(
       session,
       where: (t) =>
           t.questionId.equals(questionId) &
-          t.isShadow.equals(false) &
+          t.isShadow.equals(secondChance) &
           t.playerId.inSet(playing.map((p) => p.id!).toSet()),
     );
     if (answered < playing.length) return false;
@@ -1392,7 +1649,9 @@ class RoomService {
     List<int>? counts;
     if (question != null && !open && !question.isFinal) {
       counts = List.filled(question.options.length, 0);
-      for (final a in answers.where((a) => !a.isShadow)) {
+      for (final a in answers.where(
+        (a) => a.isShadow == question.isSecondChance,
+      )) {
         counts[a.choiceIndex]++;
       }
     }
@@ -1403,6 +1662,7 @@ class RoomService {
             PlayerView(
               id: p.id!,
               nickname: p.nickname,
+              team: p.team,
               score: p.score,
               shadowScore: p.shadowScore,
               finalScore: p.finalScore,
@@ -1425,6 +1685,7 @@ class RoomService {
     return RoomState(
       code: room.code,
       status: room.status,
+      gameNumber: room.gameNumber,
       round: room.currentRound,
       questionsPerRound: room.questionsPerRound,
       finalistTarget: room.finalistTarget,
@@ -1432,14 +1693,14 @@ class RoomService {
       finalQuestionsPlayed: room.finalQuestionsPlayed,
       eliminationRule: room.eliminationRule,
       wildcardUsed: room.wildcardUsed,
+      teams: room.teams,
       locked: room.locked,
       sessionEndsAt: room.status == RoomStatus.finished
           ? null
           : room.startedAt?.add(sessionLength),
       endReason: room.endReason,
-      hostAwayUntil: room.status == RoomStatus.finished
-          ? null
-          : room.hostAwaySince?.add(hostGrace),
+      // Also once finished: phones stop promising another game.
+      hostAwayUntil: room.hostAwaySince?.add(hostGrace),
       showQuestionOnPhones: room.showQuestionOnPhones,
       remote: room.remote,
       projectedSurvivors: _projectedSurvivors(room, question, players),
@@ -1452,6 +1713,7 @@ class RoomService {
                   ? room.finalQuestionsPlayed
                   : room.currentQuestionIndex,
               isFinal: question.isFinal,
+              isSecondChance: question.isSecondChance,
               text: question.text,
               options: question.options,
               timeLimitSeconds: question.timeLimitSeconds,
@@ -1464,6 +1726,8 @@ class RoomService {
       players: views,
       lastElimination: room.lastElimination,
       buzzerHolderId: room.buzzerHolderId,
+      secondChanceAvailable: _secondChanceAvailable(room, players),
+      secondChanceWinnerId: room.secondChanceWinnerId,
       buzzWinnerId: buzzWinnerId,
     );
   }
@@ -1479,6 +1743,7 @@ class RoomService {
     if (!inRound ||
         question == null ||
         question.isFinal ||
+        question.isSecondChance ||
         room.eliminationRule == EliminationRule.suddenDeath) {
       return null;
     }
@@ -1558,18 +1823,15 @@ class RoomService {
     await _broadcast(session, roomId);
   }
 
-  /// The host's last screen closed: start the countdown. Returns its start.
+  /// The host's last screen closed: start the countdown. Returns its start,
+  /// or null when there is nothing to end (a finished game is only marked).
   static Future<DateTime?> hostDisconnected(
     Session session,
     int roomId, {
     DateTime? now,
   }) async {
     final room = await Room.db.findById(session, roomId);
-    if (room == null ||
-        room.status == RoomStatus.finished ||
-        room.hostAwaySince != null) {
-      return null;
-    }
+    if (room == null || room.hostAwaySince != null) return null;
     final since = now ?? DateTime.now().toUtc();
     await Room.db.updateRow(
       session,
@@ -1577,7 +1839,7 @@ class RoomService {
       columns: (t) => [t.hostAwaySince],
     );
     await _broadcast(session, roomId);
-    return since;
+    return room.status == RoomStatus.finished ? null : since;
   }
 
   /// Ends the game if the host who left at [since] hasn't come back within

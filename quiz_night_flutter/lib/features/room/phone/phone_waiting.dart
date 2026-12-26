@@ -83,6 +83,14 @@ class PhoneWaiting extends StatelessWidget {
               const SizedBox(height: 14),
               if (me != null)
                 PlayerChip(nickname: me.nickname, isYou: true, height: 52),
+              if (me?.team case final team?) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Playing for $team',
+                  key: const Key('waiting.team'),
+                  style: AppTextStyles.body.copyWith(color: AppColors.gold),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 24),

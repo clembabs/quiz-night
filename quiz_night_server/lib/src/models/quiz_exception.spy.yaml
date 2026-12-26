@@ -2,3 +2,5 @@ exception: QuizException
 fields:
   code: QuizErrorCode
   message: String
+  ### With teamRequired: the teams to pick from.
+  teams: List<String>?
